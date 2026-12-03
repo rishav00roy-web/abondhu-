@@ -15,19 +15,20 @@ export async function POST(req: Request) {
 
     const db = supabaseAdmin();
 
-    const { data: old } = await db.from("vendor_documents").select("id, storage_path").eq("vendor_id", user.id).eq("doc_type", docType);
-
     const path = `${user.id}/${docType}-${Date.now()}.${PHOTO_EXT[file.type]}`;
     const up = await db.storage.from("vendor-docs").upload(path, file, { contentType: file.type, upsert: false });
     if (up.error) throw up.error;
 
-    const ins = await db.from("vendor_documents").insert({ vendor_id: user.id, doc_type: docType, storage_path: path });
+    const ins = await db.from("vendor_documents").insert({ vendor_id: user.id, doc_type: docType, storage_path: path }).select("uploaded_at").single();
     if (ins.error) {
       await db.storage.from("vendor-docs").remove([path]);
       throw ins.error;
     }
 
-    // Only now, with the new photo safely saved, remove the earlier one of the same kind.
+    // Only now, with the new photo safely saved, remove the older ones of the same kind.
+    // Read after the insert and keep the newest, so a double tap still leaves exactly one.
+    const { data: old } = await db.from("vendor_documents").select("id, storage_path")
+      .eq("vendor_id", user.id).eq("doc_type", docType).lt("uploaded_at", ins.data.uploaded_at);
     if (old?.length) {
       await db.from("vendor_documents").delete().in("id", old.map((d) => d.id));
       await db.storage.from("vendor-docs").remove(old.map((d) => d.storage_path));
