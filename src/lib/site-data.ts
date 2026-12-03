@@ -1,4 +1,4 @@
-export type Unit = "kg" | "pc";
+type Unit = "kg" | "pc";
 
 /** Home page rates (cards and scale) stay blurred until real dealer rates are confirmed. Set true to show them. */
 export const SHOW_RATES = false;
@@ -62,9 +62,6 @@ export function matchAreaPin(area: string, pin: string): { area: string; pin: st
   if (!pin) return { area, pin: pins[0] };
   return pins.includes(pin) ? { area, pin } : { area: OTHER_AREA, pin };
 }
-/** Jorhat pincodes start with 785. */
-export const PIN_RE = /^785\d{3}$/;
-
 /** The live site address, used in emails and links. */
 export const SITE_URL = "https://abondhu.com";
 

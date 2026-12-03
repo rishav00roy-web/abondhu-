@@ -7,7 +7,7 @@ export const isJorhatPin = (s: string) => /^785\d{3}$/.test(s.trim());
 export const isMobile = (s: string) => /^[6-9]\d{9}$/.test(s.replace(/\s/g, ""));
 
 /** Pickup time slots, Monday to Saturday (the hours in site-data's HOURS). `start` is the hour, 24h clock. */
-export const TIME_SLOTS = [
+const TIME_SLOTS = [
   { start: 9, label: "9 AM to 12 PM" },
   { start: 12, label: "12 PM to 3 PM" },
   { start: 15, label: "3 PM to 6 PM" },
@@ -74,7 +74,7 @@ export interface ReadyItem {
 }
 
 /** Checks one row. Every part is needed, so the dealer knows what to bring. */
-export function readItem(it: ScrapItem): ReadyItem | { error: string } {
+function readItem(it: ScrapItem): ReadyItem | { error: string } {
   if (!it.scrap) return { error: "choose what scrap it is" };
   const name = (it.scrap === OTHER_SCRAP ? it.other : it.scrap).trim().replace(/\s+/g, " ").slice(0, OTHER_MAX);
   if (name.length < 2) return { error: "write what the scrap is" };
@@ -171,7 +171,7 @@ export function pickupNote(dayIso: string, slot: string, scrap: string, now = ne
 }
 
 /** What someone typed on the home page before logging in, carried over to the booking form. */
-export interface Draft {
+interface Draft {
   area?: string;
   pin?: string;
   phone?: string;

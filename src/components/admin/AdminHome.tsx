@@ -46,7 +46,7 @@ const AUDIT_SELECT = `id, action, table_name, record_id, actor_id, at,
   new_blocked:new_data->>is_blocked, old_blocked:old_data->>is_blocked,
   kyc_vendor:new_data->>vendor_id, profile_name:new_data->>full_name`;
 
-export interface Overview {
+interface Overview {
   summary: Summary;
   areas: AreaRow[];
   activity: ActivityLine[];
