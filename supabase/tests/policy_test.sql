@@ -22,11 +22,11 @@ begin
 end $$;
 
 -- People: V and V2 are vendors, C a customer, A an admin
-insert into auth.users (id, phone) values
-  ('00000000-0000-0000-0000-00000000000a', '919800000001'),
-  ('00000000-0000-0000-0000-0000000000b1', '919800000002'),
-  ('00000000-0000-0000-0000-0000000000b2', '919800000003'),
-  ('00000000-0000-0000-0000-0000000000c1', '919800000004');
+insert into auth.users (id, phone, phone_confirmed_at) values
+  ('00000000-0000-0000-0000-00000000000a', '919800000001', now()),
+  ('00000000-0000-0000-0000-0000000000b1', '919800000002', now()),
+  ('00000000-0000-0000-0000-0000000000b2', '919800000003', now()),
+  ('00000000-0000-0000-0000-0000000000c1', '919800000004', now());
 update public.profiles set role = 'admin' where id = '00000000-0000-0000-0000-00000000000a';
 select pg_temp.expect((select phone from public.profiles where id = '00000000-0000-0000-0000-0000000000b1') = '+919800000002', 'login creates a profile with +91 phone');
 
@@ -179,7 +179,7 @@ select pg_temp.expect_error($$select * from public.staff_aadhaar_vault$$, 'even 
 
 -- ---------- Holes closed in the 2026-11-12 review ----------
 reset role;
-insert into auth.users (id, phone) values ('00000000-0000-0000-0000-0000000000c2', '919800000005');
+insert into auth.users (id, phone, phone_confirmed_at) values ('00000000-0000-0000-0000-0000000000c2', '919800000005', now());
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c2', true);
 select pg_temp.expect_error($$insert into public.pickups (customer_id, address_id, pincode, town_id) values (auth.uid(), '00000000-0000-0000-0000-0000000000d1', '785001', 1)$$, 'customer cannot book at someone else''s address');
@@ -213,7 +213,7 @@ select pg_temp.expect_error($$insert into public.pickups (customer_id, address_i
 
 -- ---------- Limits from the 2026-11-24 stress test ----------
 reset role;
-insert into auth.users (id, phone) values ('00000000-0000-0000-0000-0000000000c3', '919800000006');
+insert into auth.users (id, phone, phone_confirmed_at) values ('00000000-0000-0000-0000-0000000000c3', '919800000006', now());
 insert into public.addresses (id, profile_id, label, line1, pincode) values ('00000000-0000-0000-0000-0000000000d3', '00000000-0000-0000-0000-0000000000c3', 'home', 'House 3', '785001');
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c3', true);
@@ -255,6 +255,19 @@ update auth.users set phone_confirmed_at = now() where id = '00000000-0000-0000-
 select pg_temp.expect((select phone from public.profiles where id = '00000000-0000-0000-0000-0000000000c4') = '+919811111111', 'once the code is verified, the real owner gets the number');
 select pg_temp.expect((select phone from public.profiles where id = '00000000-0000-0000-0000-0000000000c5') is null, 'and the typed copy is freed');
 
+
+-- A code request alone never puts a number on an account; a verified one does, and follows phone changes
+insert into auth.users (id, phone) values ('00000000-0000-0000-0000-0000000000c6', '919822222222');
+select pg_temp.expect((select phone from public.profiles where id = '00000000-0000-0000-0000-0000000000c6') is null, 'requesting a code for a free number does not put it on the unverified account');
+update auth.users set phone_confirmed_at = now() where id = '00000000-0000-0000-0000-0000000000c6';
+select pg_temp.expect((select phone from public.profiles where id = '00000000-0000-0000-0000-0000000000c6') = '+919822222222', 'verifying the code puts the number on the profile');
+update auth.users set phone = '919833333333' where id = '00000000-0000-0000-0000-0000000000c6';
+select pg_temp.expect((select phone from public.profiles where id = '00000000-0000-0000-0000-0000000000c6') = '+919833333333', 'a verified account that changes its phone gets the new number on its profile');
+-- A verified number that is not an Indian mobile stays off the profile instead of breaking the login
+insert into auth.users (id, phone, phone_confirmed_at) values ('00000000-0000-0000-0000-0000000000c7', '14155550123', now());
+insert into auth.users (id, phone) values ('00000000-0000-0000-0000-0000000000c8', '447700900123');
+update auth.users set phone_confirmed_at = now() where id = '00000000-0000-0000-0000-0000000000c8';
+select pg_temp.expect((select count(*) from public.profiles where id in ('00000000-0000-0000-0000-0000000000c7', '00000000-0000-0000-0000-0000000000c8') and phone is null) = 2, 'non-Indian verified numbers log in without a phone on the profile');
 reset role;
 rollback;
 \echo ALL POLICY CHECKS PASSED
