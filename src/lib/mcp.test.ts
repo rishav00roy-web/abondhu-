@@ -4,7 +4,21 @@ import { handleMcp, MCP_URL, serverCard, type McpReply } from "./mcp.ts";
 
 const deps = { activePincodes: async () => ["785001", "785004", "785006"] };
 const V = "2026-07-28";
-type Body = { result?: Record<string, any>; error?: { code: number; message: string; data?: any } };
+/** The parts of a reply these tests read. */
+type Result = {
+  protocolVersion?: string;
+  serverInfo: { name: string };
+  instructions?: string;
+  tools: { name: string }[];
+  supportedVersions: string[];
+  resultType?: string;
+  ttlMs: number;
+  cacheScope?: string;
+  _meta: Record<string, { name: string }>;
+  content: { type: string; text: string }[];
+  isError?: boolean;
+};
+type Body = { result?: Result; error?: { code: number; message: string; data?: { supported: string[]; requested: unknown } } };
 const body = (r: McpReply) => r.body as Body;
 
 /** A modern (2026-07-28) request with the headers a conforming client sends. */
@@ -16,7 +30,7 @@ function modern(method: string, params: Record<string, unknown> = {}, extra: Rec
 const legacy = (method: string, params: Record<string, unknown> = {}, version = "2025-11-25") =>
   handleMcp(new Headers({ "MCP-Protocol-Version": version }), { jsonrpc: "2.0", id: 1, method, params }, deps);
 const call = (name: string, args: Record<string, unknown>) => modern("tools/call", { name, arguments: args });
-const toolText = (r: McpReply) => body(r).result!.content[0].text as string;
+const toolText = (r: McpReply) => body(r).result!.content[0].text;
 
 test("older clients: initialize, list and ping", async () => {
   const init = await handleMcp(new Headers(), { jsonrpc: "2.0", id: 0, method: "initialize", params: { protocolVersion: "2025-06-18" } }, deps);
@@ -26,7 +40,7 @@ test("older clients: initialize, list and ping", async () => {
   assert.equal(body(unknown).result!.protocolVersion, "2025-11-25");
   assert.equal((await handleMcp(new Headers(), { jsonrpc: "2.0", method: "notifications/initialized" }, deps)).status, 202);
   const list = await legacy("tools/list");
-  assert.deepEqual(body(list).result!.tools.map((t: { name: string }) => t.name), ["check_pickup_area", "get_abondhu_info"]);
+  assert.deepEqual(body(list).result!.tools.map((t) => t.name), ["check_pickup_area", "get_abondhu_info"]);
   assert.equal(body(list).result!.resultType, undefined);
   assert.deepEqual(body(await legacy("ping")).result, {});
   const noHeader = await handleMcp(new Headers(), { jsonrpc: "2.0", id: 1, method: "tools/list" }, deps);
@@ -55,7 +69,7 @@ test("modern clients: header checks and version errors", async () => {
   const future = await handleMcp(new Headers({ "MCP-Protocol-Version": "2099-01-01", "Mcp-Method": "tools/list" }), { jsonrpc: "2.0", id: 1, method: "tools/list", params: { _meta: { "io.modelcontextprotocol/protocolVersion": "2099-01-01" } } }, deps);
   assert.equal(future.status, 400);
   assert.equal(body(future).error!.code, -32022);
-  assert.ok(body(future).error!.data.supported.includes(V));
+  assert.ok(body(future).error!.data!.supported.includes(V));
   const modernHeaderNoMeta = await legacy("tools/list", {}, V);
   assert.equal(body(modernHeaderNoMeta).error!.code, -32020);
   const gone = await modern("ping");
