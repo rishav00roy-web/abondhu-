@@ -128,7 +128,7 @@ export function ChatBot() {
               <Send className="size-4" />
             </button>
           </form>
-          <p className="px-3 pb-3 text-[11px] leading-snug text-faint">Answers are written by AI (Groq) and can be wrong. Please don&apos;t share personal details here.</p>
+          <p className="px-3 pb-3 text-[11px] leading-snug text-faint">Answers are written by AI and can be wrong. Please don&apos;t share personal details here.</p>
         </div>
       )}
 
