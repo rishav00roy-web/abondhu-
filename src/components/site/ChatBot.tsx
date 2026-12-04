@@ -1,6 +1,7 @@
 "use client";
 
-import { Loader2, MessageCircle, Send, X } from "lucide-react";
+import { Loader2, Send, X } from "lucide-react";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { BOT_NAME, MAX_CHARS, MAX_TURNS, type ChatMessage } from "@/lib/chat";
@@ -83,7 +84,7 @@ export function ChatBot() {
           className="fixed inset-x-3 bottom-[calc(84px+env(safe-area-inset-bottom))] z-40 flex max-h-[min(560px,calc(100dvh-120px))] flex-col overflow-hidden rounded-lg border border-line bg-white shadow-2xl sm:left-auto sm:right-[max(12px,env(safe-area-inset-right))] sm:w-[380px]"
         >
           <div className="flex items-center gap-3 bg-navy px-4 py-3 text-white">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gold font-serif text-lg text-midnight" aria-hidden>B</span>
+            <Image src="/bondhu.webp" alt="" width={36} height={36} className="size-9 shrink-0 rounded-full bg-cream" />
             <div className="min-w-0 flex-1">
               <p className="font-bold leading-tight">{BOT_NAME}</p>
               <p className="text-xs text-white/60">Abondhu helper</p>
@@ -137,9 +138,9 @@ export function ChatBot() {
         onClick={() => (open ? close() : setOpen(true))}
         aria-expanded={open}
         aria-label={open ? "Close chat" : `Chat with ${BOT_NAME}`}
-        className="fixed bottom-[calc(12px+env(safe-area-inset-bottom))] right-[max(12px,env(safe-area-inset-right))] z-40 grid size-14 place-items-center rounded-full bg-navy text-gold shadow-xl transition-colors hover:bg-forest"
+        className="fixed bottom-[calc(12px+env(safe-area-inset-bottom))] right-[max(12px,env(safe-area-inset-right))] z-40 grid size-14 place-items-center overflow-hidden rounded-full bg-navy text-gold shadow-xl ring-2 ring-gold transition-[background-color,transform] hover:scale-105 hover:bg-forest"
       >
-        {open ? <X className="size-6" /> : <MessageCircle className="size-6" />}
+        {open ? <X className="size-6" /> : <Image src="/bondhu.webp" alt="" width={56} height={56} className="size-14" />}
       </button>
     </>
   );
