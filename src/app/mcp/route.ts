@@ -1,5 +1,5 @@
 import { handleMcp } from "@/lib/mcp";
-import { supabaseAdmin } from "@/lib/server/supabase-admin";
+import { activePincodes } from "@/lib/server/supabase-admin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,12 +11,6 @@ const CORS = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, Accept, MCP-Protocol-Version, Mcp-Method, Mcp-Name, Mcp-Session-Id, Last-Event-ID",
 };
-
-async function activePincodes(): Promise<string[]> {
-  const { data, error } = await supabaseAdmin().from("pincodes").select("pincode").eq("is_active", true);
-  if (error) throw error;
-  return data.map((r) => r.pincode as string);
-}
 
 export async function POST(req: Request) {
   let body: unknown;

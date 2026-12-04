@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { CookieNote } from "@/components/CookieNote";
+import { ChatBot } from "@/components/site/ChatBot";
 import { INSTALL_CATCHER } from "@/components/InstallApp";
 
 // Fonts are bundled with the site (src/app/fonts), so builds never depend on Google Fonts being reachable.
@@ -50,6 +51,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </a>
         {children}
         <CookieNote />
+        <ChatBot />
       </body>
     </html>
   );
