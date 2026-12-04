@@ -21,7 +21,9 @@ export async function POST(req: Request) {
 
     const ins = await db.from("vendor_documents").insert({ vendor_id: user.id, doc_type: docType, storage_path: path });
     if (ins.error) {
-      await db.storage.from("vendor-docs").remove([path]);
+      const rm = await db.storage.from("vendor-docs").remove([path]);
+      // Rare double failure: the file stays without a record, so name it for whoever cleans up storage.
+      if (rm.error) console.error("upload: file left without a record, remove by hand:", path, rm.error.message);
       throw ins.error;
     }
 
