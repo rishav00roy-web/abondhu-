@@ -8,6 +8,10 @@ if (broken.length) {
 
 /** @type {import("next").NextConfig} */
 const nextConfig = {
+  // /contact is the contact section of the About page; a page of its own is easier for people and agents to find.
+  async redirects() {
+    return [{ source: "/contact", destination: "/about#contact", permanent: true }];
+  },
   // Agents that ask for Markdown get the homepage as Markdown (src/app/index.md) instead of HTML.
   async rewrites() {
     return {
