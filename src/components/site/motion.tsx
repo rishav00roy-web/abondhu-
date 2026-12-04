@@ -18,7 +18,7 @@ export const SPRING_FAST = { type: "spring", duration: 0.35, bounce: 0 } as cons
 // amount 0 + bottom margin: tall lists on phones still trigger as soon as their top is well inside the screen
 const VIEWPORT = { once: true, amount: 0, margin: "0px 0px -12% 0px" } as const;
 
-export const rise: Variants = {
+const rise: Variants = {
   hidden: { opacity: 0, y: 10, filter: "blur(4px)" },
   shown: { opacity: 1, y: 0, filter: "blur(0px)", transition: SPRING },
 };

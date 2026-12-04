@@ -3,8 +3,8 @@
 import { ArrowRight, LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState, useSyncExternalStore } from "react";
-import { dayLabel, pickupDays, saveDraft } from "@/lib/booking";
-import { AREA_PINS, HOURS, LOCALITIES, OTHER_AREA, PIN_RE, pinForArea } from "@/lib/site-data";
+import { dayLabel, isJorhatPin, isMobile, pickupDays, saveDraft } from "@/lib/booking";
+import { AREA_PINS, HOURS, LOCALITIES, OTHER_AREA, pinForArea } from "@/lib/site-data";
 import { cn } from "@/lib/utils";
 import { Reveal } from "./motion";
 import { btn, Container, serifTitle } from "./ui";
@@ -31,9 +31,6 @@ export function BookingBar() {
   // Dates depend on the visitor's clock, so they are built on the client only (server and first paint match).
   const days = useSyncExternalStore(noop, getClientDays, getServerDays);
 
-  const pinOk = (v: string) => PIN_RE.test(v.trim());
-  const phoneOk = (v: string) => /^[6-9]\d{9}$/.test(v.replace(/\s/g, ""));
-
   /** On submit, point at the first field that needs fixing and put the cursor in it. */
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -41,7 +38,7 @@ export function BookingBar() {
     const f = new FormData(e.currentTarget);
     const pin = String(f.get("pincode") ?? "");
     const phone = String(f.get("phone") ?? "");
-    const bad = !pinOk(pin) ? "pin" : !phoneOk(phone) ? "phone" : null;
+    const bad = !isJorhatPin(pin) ? "pin" : !isMobile(phone) ? "phone" : null;
     setError(bad);
     if (bad) return document.getElementById(bad)?.focus();
     // Carry what they typed over the login step; the booking form picks it up.
@@ -52,7 +49,7 @@ export function BookingBar() {
 
   /** On leaving a field: flag it only if something was typed, and clear the flag once fixed. */
   function check(field: "pin" | "phone", value: string) {
-    const ok = field === "pin" ? pinOk(value) : phoneOk(value);
+    const ok = field === "pin" ? isJorhatPin(value) : isMobile(value);
     if (!ok && value.trim()) setError(field);
     else if (error === field) setError(null);
   }
@@ -94,7 +91,7 @@ export function BookingBar() {
                         const next = pinForArea(e.target.value, pin);
                         setArea(e.target.value);
                         setPin(next);
-                        if (error === "pin" && pinOk(next)) setError(null);
+                        if (error === "pin" && isJorhatPin(next)) setError(null);
                       }}
                     >
                       {LOCALITIES.map((a) => (
@@ -139,7 +136,7 @@ export function BookingBar() {
                         value={pin}
                         onChange={(e) => {
                           setPin(e.target.value);
-                          if (error === "pin" && pinOk(e.target.value)) setError(null);
+                          if (error === "pin" && isJorhatPin(e.target.value)) setError(null);
                         }}
                         onBlur={(e) => check("pin", e.target.value)}
                         aria-invalid={error === "pin"}
@@ -162,7 +159,7 @@ export function BookingBar() {
                       value={phone}
                       onChange={(e) => {
                         setPhone(e.target.value);
-                        if (error === "phone" && phoneOk(e.target.value)) setError(null);
+                        if (error === "phone" && isMobile(e.target.value)) setError(null);
                       }}
                       onBlur={(e) => check("phone", e.target.value)}
                       aria-invalid={error === "phone"}
