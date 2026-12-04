@@ -17,7 +17,7 @@ end $$;
 
 create function pg_temp.expect(cond boolean, what text) returns void language plpgsql as $$
 begin
-  if not cond then raise exception 'FAILED: %', what; end if;
+  if cond is not true then raise exception 'FAILED: %', what; end if;
   raise notice 'ok: %', what;
 end $$;
 
@@ -60,6 +60,8 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000b1', true);
 select pg_temp.expect_error($$update public.vendors set status = 'submitted' where id = auth.uid()$$, 'cannot send without the Aadhaar back photo');
 insert into public.vendor_documents (vendor_id, doc_type, storage_path) values (auth.uid(), 'aadhaar_back', auth.uid() || '/aadhaar-back.jpg');
+update public.vendors set trade_licence_no = 'JMB/TL/1234' where id = auth.uid();
+insert into public.vendor_documents (vendor_id, doc_type, storage_path) values (auth.uid(), 'trade_licence', auth.uid() || '/trade-licence.jpg');
 update public.vendors set status = 'submitted', onboarding_step = 6 where id = auth.uid();
 select pg_temp.expect((select application_code like 'ABV-%' from public.vendors where id = auth.uid()), 'submitting gives an application code');
 update public.vendors set business_name = 'changed' where id = auth.uid();
@@ -222,6 +224,36 @@ select pg_temp.expect_error($$insert into public.pickups (customer_id, address_i
 update public.pickups set status = 'cancelled' where customer_id = auth.uid();
 insert into public.pickups (customer_id, address_id, pincode, town_id) select auth.uid(), '00000000-0000-0000-0000-0000000000d3', '785001', 1 from generate_series(1, 2);
 select pg_temp.expect_error($$insert into public.pickups (customer_id, address_id, pincode, town_id) values (auth.uid(), '00000000-0000-0000-0000-0000000000d3', '785001', 1)$$, 'a 6th booking in one day is refused');
+
+
+-- ---------- Locks from the 2026-11-13 security review ----------
+-- An approved vendor cannot change what the admin checked
+reset role;
+update public.profiles set is_blocked = false where id = '00000000-0000-0000-0000-0000000000b1';
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000b1', true);
+select pg_temp.expect((select status from public.vendors where id = auth.uid()) = 'approved', 'vendor V is approved');
+delete from public.vendor_documents where vendor_id = auth.uid();
+select pg_temp.expect((select count(*) from public.vendor_documents where vendor_id = auth.uid()) > 0, 'approved vendor cannot delete their checked photos');
+select pg_temp.expect_error($$insert into public.vendor_documents (vendor_id, doc_type, storage_path) values (auth.uid(), 'selfie', 'x/other-person.jpg')$$, 'approved vendor cannot add a different photo');
+select pg_temp.expect_error($$insert into public.vendor_service_areas (vendor_id, pincode) select auth.uid(), pincode from public.pincodes where pincode <> '785001'$$, 'approved vendor cannot add more areas');
+delete from public.vendor_service_areas where vendor_id = auth.uid();
+select pg_temp.expect((select count(*) from public.vendor_service_areas where vendor_id = auth.uid()) > 0, 'approved vendor cannot remove their areas');
+-- A vendor still filling in the form (V2) can change them
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000b2', true);
+insert into public.vendor_service_areas (vendor_id, pincode) values (auth.uid(), '785004') on conflict do nothing;
+select pg_temp.expect((select count(*) from public.vendor_service_areas where vendor_id = auth.uid() and pincode = '785004') = 1, 'a vendor filling in the form can pick areas');
+
+-- A typed-in number never blocks the real owner's phone login, but a code request alone frees nothing
+reset role;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000c5', 'typed@example.com');
+update public.profiles set phone = '+919811111111' where id = '00000000-0000-0000-0000-0000000000c5';
+insert into auth.users (id, phone) values ('00000000-0000-0000-0000-0000000000c4', '919811111111');
+select pg_temp.expect((select phone from public.profiles where id = '00000000-0000-0000-0000-0000000000c5') = '+919811111111', 'requesting a login code for a number does not take it from the person who typed it');
+select pg_temp.expect((select phone from public.profiles where id = '00000000-0000-0000-0000-0000000000c4') is null, 'the unverified login starts without the number (and sign-up still works)');
+update auth.users set phone_confirmed_at = now() where id = '00000000-0000-0000-0000-0000000000c4';
+select pg_temp.expect((select phone from public.profiles where id = '00000000-0000-0000-0000-0000000000c4') = '+919811111111', 'once the code is verified, the real owner gets the number');
+select pg_temp.expect((select phone from public.profiles where id = '00000000-0000-0000-0000-0000000000c5') is null, 'and the typed copy is freed');
 
 reset role;
 rollback;

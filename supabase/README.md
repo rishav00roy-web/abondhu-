@@ -13,6 +13,10 @@ switched on (`towns.is_active`, `pincodes.is_active`).
 | `migrations/20261111090000_vendor_staff.sql` | Vendor workers and their encrypted Aadhaar |
 | `migrations/20261112090000_state_guards.sql` | Status rules: pickup totals from items, complete applications only, blocked/suspended checks, vendor role on approval |
 | `migrations/20261124090000_aadhaar_back.sql` | Back photo of the Aadhaar card: new photo type, and an application needs it before it can be sent |
+| `migrations/20261125090000_limits.sql` | Length limits on text fields; at most 3 open pickups and 5 bookings a day per customer |
+| `migrations/20261125120000_no_dealer_payment.sql` | Dealers no longer give payment details; unused payment tables removed |
+| `migrations/20261127090000_trade_licence.sql` | Trade licence number and photo needed before an application can be sent |
+| `migrations/20261203090000_lock_after_sending.sql` | Once sent, a dealer can't change their photos or areas (until a rejection); a typed phone never blocks the real owner |
 | `seed.sql` | Towns, Jorhat pincodes and the list of scrap types |
 | `tests/` | Local security checks (`tests/run.sh`) |
 
