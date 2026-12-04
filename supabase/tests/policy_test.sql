@@ -17,7 +17,7 @@ end $$;
 
 create function pg_temp.expect(cond boolean, what text) returns void language plpgsql as $$
 begin
-  if not cond then raise exception 'FAILED: %', what; end if;
+  if cond is not true then raise exception 'FAILED: %', what; end if;
   raise notice 'ok: %', what;
 end $$;
 
@@ -244,13 +244,16 @@ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000b2
 insert into public.vendor_service_areas (vendor_id, pincode) values (auth.uid(), '785004') on conflict do nothing;
 select pg_temp.expect((select count(*) from public.vendor_service_areas where vendor_id = auth.uid() and pincode = '785004') = 1, 'a vendor filling in the form can pick areas');
 
--- A typed-in number never blocks the real owner's phone login
+-- A typed-in number never blocks the real owner's phone login, but a code request alone frees nothing
 reset role;
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000c5', 'typed@example.com');
 update public.profiles set phone = '+919811111111' where id = '00000000-0000-0000-0000-0000000000c5';
 insert into auth.users (id, phone) values ('00000000-0000-0000-0000-0000000000c4', '919811111111');
-select pg_temp.expect((select phone from public.profiles where id = '00000000-0000-0000-0000-0000000000c4') = '+919811111111', 'real owner logs in by phone even after someone typed their number');
-select pg_temp.expect((select phone from public.profiles where id = '00000000-0000-0000-0000-0000000000c5') is null, 'the typed copy of the number is freed');
+select pg_temp.expect((select phone from public.profiles where id = '00000000-0000-0000-0000-0000000000c5') = '+919811111111', 'requesting a login code for a number does not take it from the person who typed it');
+select pg_temp.expect((select phone from public.profiles where id = '00000000-0000-0000-0000-0000000000c4') is null, 'the unverified login starts without the number (and sign-up still works)');
+update auth.users set phone_confirmed_at = now() where id = '00000000-0000-0000-0000-0000000000c4';
+select pg_temp.expect((select phone from public.profiles where id = '00000000-0000-0000-0000-0000000000c4') = '+919811111111', 'once the code is verified, the real owner gets the number');
+select pg_temp.expect((select phone from public.profiles where id = '00000000-0000-0000-0000-0000000000c5') is null, 'and the typed copy is freed');
 
 reset role;
 rollback;

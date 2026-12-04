@@ -51,20 +51,38 @@ end
 $outer$;
 
 -- ---------------------------------------------------------------------------
--- 2. A verified phone login always wins over a number someone only typed
+-- 2. A phone login wins over a number someone only typed, once the code is verified
 -- ---------------------------------------------------------------------------
+-- Supabase creates the login row when a code is *requested*, before anyone proves the phone is theirs.
+-- So at sign-up a number someone else already has is left with them (the new profile starts without
+-- it), and only when the code is verified (phone_confirmed_at is set) does the typed copy give way.
 create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare
-  verified_phone text := case when new.phone is not null and new.phone <> '' then '+' || ltrim(new.phone, '+') end;
+  login_phone text := case when new.phone is not null and new.phone <> '' then '+' || ltrim(new.phone, '+') end;
 begin
-  if verified_phone is not null then
-    -- Someone else typed this number without proving it is theirs: free it.
-    update public.profiles set phone = null where phone = verified_phone and id <> new.id;
+  if login_phone is not null and new.phone_confirmed_at is not null then
+    update public.profiles set phone = null where phone = login_phone and id <> new.id;
   end if;
   insert into public.profiles(id, phone, email)
-  values (new.id, verified_phone, new.email)
+  values (new.id, case when exists (select 1 from public.profiles where phone = login_phone) then null else login_phone end, new.email)
   on conflict (id) do nothing;
   return new;
 end $$;
 revoke execute on function public.handle_new_user() from public, anon, authenticated;
+
+create or replace function public.handle_phone_confirmed() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  login_phone text := '+' || ltrim(new.phone, '+');
+begin
+  update public.profiles set phone = null where phone = login_phone and id <> new.id;
+  update public.profiles set phone = login_phone where id = new.id;
+  return new;
+end $$;
+revoke execute on function public.handle_phone_confirmed() from public, anon, authenticated;
+
+drop trigger if exists on_auth_phone_confirmed on auth.users;
+create trigger on_auth_phone_confirmed after update of phone_confirmed_at on auth.users
+  for each row when (old.phone_confirmed_at is null and new.phone_confirmed_at is not null and coalesce(new.phone, '') <> '')
+  execute function public.handle_phone_confirmed();
