@@ -17,6 +17,7 @@ switched on (`towns.is_active`, `pincodes.is_active`).
 | `migrations/20261125120000_no_dealer_payment.sql` | Dealers no longer give payment details; unused payment tables removed |
 | `migrations/20261127090000_trade_licence.sql` | Trade licence number and photo needed before an application can be sent |
 | `migrations/20261203090000_lock_after_sending.sql` | Once sent, a dealer can't change their photos or areas (until a rejection); a typed phone never blocks the real owner |
+| `migrations/20261204090000_phone_login_followups.sql` | A phone number goes on a profile only after its login code is verified; verified phone changes follow; non-Indian numbers don't break login |
 | `seed.sql` | Towns, Jorhat pincodes and the list of scrap types |
 | `tests/` | Local security checks (`tests/run.sh`) |
 

@@ -21,19 +21,26 @@ export async function POST(req: Request) {
 
     const ins = await db.from("vendor_documents").insert({ vendor_id: user.id, doc_type: docType, storage_path: path });
     if (ins.error) {
-      await db.storage.from("vendor-docs").remove([path]);
+      const rm = await db.storage.from("vendor-docs").remove([path]);
+      // Rare double failure: the file stays without a record, so name it for whoever cleans up storage.
+      if (rm.error) console.error("upload: file left without a record, remove by hand:", path, rm.error.message);
       throw ins.error;
     }
 
     // Only now, with the new photo safely saved, remove the others of the same kind. Read after the
     // insert and keep only the newest (same time: highest id), so a double tap still leaves exactly one.
-    const { data: kind } = await db.from("vendor_documents").select("id, storage_path")
+    const { data: kind, error: readErr } = await db.from("vendor_documents").select("id, storage_path")
       .eq("vendor_id", user.id).eq("doc_type", docType)
       .order("uploaded_at", { ascending: false }).order("id", { ascending: false });
-    const old = kind?.slice(1);
-    if (old?.length) {
-      await db.from("vendor_documents").delete().in("id", old.map((d) => d.id));
-      await db.storage.from("vendor-docs").remove(old.map((d) => d.storage_path));
+    if (readErr) throw readErr;
+    const old = kind.slice(1);
+    if (old.length) {
+      // Files first, then their records: if either step fails, the records still list what the
+      // next upload must clean up, so no photo file is ever left without a record.
+      const rm = await db.storage.from("vendor-docs").remove(old.map((d) => d.storage_path));
+      if (rm.error) throw rm.error;
+      const del = await db.from("vendor_documents").delete().in("id", old.map((d) => d.id));
+      if (del.error) throw del.error;
     }
     return Response.json({ ok: true });
   } catch (e) {
