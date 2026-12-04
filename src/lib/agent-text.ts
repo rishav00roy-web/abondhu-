@@ -1,6 +1,6 @@
 // Plain-text versions of the site for search engines and AI agents: robots.txt, llms.txt and the
 // Markdown homepage. Built from the same constants as the pages, so the facts stay in one place.
-import { BUY, COMPANY, CONTACT_EMAIL, FAQS, HOURS, PHONE, SITE_URL, WHATSAPP_URL } from "./site-data.ts";
+import { BUY, COMPANY, CONTACT_EMAIL, FAQS, HOURS, PHONE, SHOW_RATES, SITE_URL, WHATSAPP_URL } from "./site-data.ts";
 
 /** Public pages, for the sitemap and llms.txt. Logged-in pages (/account, /admin) are left out on purpose. */
 export const PAGES: { path: string; title: string; about: string }[] = [
@@ -74,9 +74,10 @@ export function homeMarkdown(): string {
     "",
     "## What dealers buy",
     "",
-    "Sample starting rates in Jorhat. Rates move with the market and vary by city.",
+    // Rates stay out until the homepage shows them too (SHOW_RATES).
+    SHOW_RATES ? "Sample starting rates in Jorhat. Rates move with the market and vary by city." : "The dealer tells you the rate for each kind at your door. Rates move with the market and vary by city.",
     "",
-    ...BUY.map((b) => `- ${b.name} (${b.examples}): from ₹${b.price} per ${b.unit === "kg" ? "kg" : "piece"}`),
+    ...BUY.map((b) => `- ${b.name} (${b.examples})` + (SHOW_RATES ? `: from ₹${b.price} per ${b.unit === "kg" ? "kg" : "piece"}` : "")),
     "",
     "## Book a pickup",
     "",

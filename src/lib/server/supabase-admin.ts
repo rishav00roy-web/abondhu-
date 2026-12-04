@@ -13,6 +13,13 @@ export function supabaseAdmin(): SupabaseClient {
   return admin;
 }
 
+/** Pincodes where bookings are open now (the `pincodes` table). */
+export async function activePincodes(): Promise<string[]> {
+  const { data, error } = await supabaseAdmin().from("pincodes").select("pincode").eq("is_active", true);
+  if (error) throw error;
+  return data.map((r) => r.pincode as string);
+}
+
 export class HttpError extends Error {
   constructor(public status: number, message: string) {
     super(message);
