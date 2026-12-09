@@ -1,0 +1,4 @@
+// Same Android Gradle Plugin and Gradle versions as Google's Bubblewrap tool for web apps.
+plugins {
+    id "com.android.application" version "8.9.1" apply false
+}

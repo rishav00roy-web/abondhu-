@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Same as theme_color in the site's web manifest (src/app/manifest.ts). -->
+    <color name="brand">#061727</color>
+    <color name="white">#FFFFFF</color>
+</resources>

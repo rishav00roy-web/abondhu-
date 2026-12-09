@@ -1,0 +1,6 @@
+.gradle/
+build/
+local.properties
+# Never commit the signing key: it lives in GitHub secrets and with the owner.
+*.keystore
+*.jks
