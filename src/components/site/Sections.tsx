@@ -218,7 +218,7 @@ export function Footer() {
         <div>
           <p className="mb-5 text-xs font-bold uppercase tracking-widest text-white/70">Explore</p>
           <nav className="grid gap-1 text-sm font-light text-white/70">
-            {[["/#how", "How it works"], ["/#rates", "Dealer rates"], ["/#book", "Book a pickup"], ["/business", "For businesses"], ["/societies", "For societies"], ["/#compost", "Compost kit"], ["/waste-guide", "Waste guide"], ["/vendor", ""], ["/#faq", "Questions"], ["/about", "About and contact"]].map(([href, label]) =>
+            {[["/#how", "How it works"], ["/#rates", "Dealer rates"], ["/#book", "Book a pickup"], ["/business", "For businesses"], ["/societies", "For societies"], ["/#compost", "Compost kit"], ["/waste-guide", "Waste guide"], ["/vendor", ""], ["/#faq", "Questions"], ["/about", "About us"], ["/contact", "Contact"]].map(([href, label]) =>
               href === "/vendor" ? (
                 <VendorLink key={href} className={footLink} />
               ) : (
