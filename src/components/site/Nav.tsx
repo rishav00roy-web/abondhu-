@@ -14,6 +14,7 @@ const LINKS = [
   ["/#how", "How it works"],
   ["/#rates", "Rates"],
   ["/#faq", "Questions"],
+  ["/waste-guide", "Waste guide"],
 ] as const;
 
 const bookBtn =
