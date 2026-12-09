@@ -10,8 +10,8 @@ insert into public.towns (name, district, is_active, pickup_days) values
   ('Nagaon',    'Nagaon',   false, null)
 on conflict (name) do nothing;
 
--- Jorhat pincodes. CHECK THIS LIST against India Post before launch;
--- add or remove rows, and set is_active for the areas we actually serve.
+-- Jorhat district pincodes (India Post, checked 2026-12-09; Majuli left out).
+-- Set is_active for the areas we actually serve.
 insert into public.pincodes (pincode, town_id, area_name, is_active)
 select v.pincode, t.id, v.area, true
 from (values
@@ -21,8 +21,27 @@ from (values
   ('785006', null),
   ('785007', null),
   ('785008', null),
+  ('785009', 'Na-Ali Dhekiajuli'),
   ('785010', null),
-  ('785014', null)
+  ('785013', 'Assam Agricultural University'),
+  ('785014', null),
+  ('785015', 'Korokatoli'),
+  ('785101', 'Baghmora'),
+  ('785107', 'Kakajan'),
+  ('785108', 'Kakilamukh'),
+  ('785111', 'Neamatighat'),
+  ('785112', 'Teok'),
+  ('785616', 'Gatanga'),
+  ('785617', 'Dahotia'),
+  ('785630', 'Titabor'),
+  ('785631', 'Mohimabari'),
+  ('785632', 'Purana Titabor'),
+  ('785633', 'Bandor Chaliha'),
+  ('785634', 'Mariani'),
+  ('785635', 'Nakachari'),
+  ('785636', 'Selenghat'),
+  ('785700', 'Lahdoigarh'),
+  ('785704', 'ONGC Jorhat')
 ) as v(pincode, area)
 cross join public.towns t where t.name = 'Jorhat'
 on conflict (pincode) do nothing;
