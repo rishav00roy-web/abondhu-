@@ -195,12 +195,12 @@ export function Footer() {
       <Container className="grid gap-10 py-16 md:grid-cols-[1.4fr_1fr_1fr]">
         <div className="grid content-start gap-4">
           <Link href="/" aria-label="Abondhu home" className="justify-self-start"><Brand light /></Link>
-          <p className="max-w-[36ch] text-sm font-light leading-relaxed text-white/60">
+          <p className="max-w-[36ch] text-sm font-light leading-relaxed text-white/70">
             Wealth from waste, across India. We connect you with verified scrap dealers who weigh in front of you, pay on the spot, and never dump.
           </p>
         </div>
         <div>
-          <p className="mb-5 text-xs font-bold uppercase tracking-widest text-white/60">Explore</p>
+          <p className="mb-5 text-xs font-bold uppercase tracking-widest text-white/70">Explore</p>
           <nav className="grid gap-1 text-sm font-light text-white/70">
             {[["/#how", "How it works"], ["/#rates", "Dealer rates"], ["/#book", "Book a pickup"], ["/#compost", "Compost kit"], ["/vendor", ""], ["/#faq", "Questions"], ["/about", "About us"], ["/contact", "Contact"]].map(([href, label]) =>
               href === "/vendor" ? (
@@ -212,7 +212,7 @@ export function Footer() {
           </nav>
         </div>
         <div>
-          <p className="mb-5 text-xs font-bold uppercase tracking-widest text-white/60">Contact</p>
+          <p className="mb-5 text-xs font-bold uppercase tracking-widest text-white/70">Contact</p>
           <div className="grid gap-3 text-sm font-light text-white/70">
             <span>WhatsApp <a href={WHATSAPP_URL} className="tabular font-medium text-white hover:underline">{PHONE}</a></span>
             <span>Call <a href={`tel:${PHONE_E164}`} className="tabular font-medium text-white hover:underline">{PHONE}</a></span>
@@ -223,7 +223,7 @@ export function Footer() {
         </div>
       </Container>
       <div className="border-t border-white/5 bg-black/20">
-        <Container className="flex flex-col items-center justify-between gap-3 py-6 text-xs font-light text-white/60 sm:flex-row">
+        <Container className="flex flex-col items-center justify-between gap-3 py-6 text-xs font-light text-white/70 sm:flex-row">
           <span>© 2026 Abondhu. All rights reserved.</span>
           <span>Rates and figures are placeholders.</span>
           <span className="flex gap-5">

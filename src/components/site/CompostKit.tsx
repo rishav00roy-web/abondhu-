@@ -51,12 +51,16 @@ export function CompostKit() {
             </p>
           </Reveal>
 
-          <Stagger as="ol" className="grid gap-px overflow-hidden border border-navy/10 bg-navy/10 sm:grid-cols-3">
+          <Stagger as="ol" className="grid max-w-[52ch] gap-5">
             {STEPS.map(({ title, body }, i) => (
-              <StaggerItem as="li" key={title} className="grid content-start gap-2 bg-white p-5">
-                <span className="text-xs font-semibold uppercase tracking-[0.15em] text-forest">Step {i + 1}</span>
-                <h3 className="font-serif text-xl text-navy">{title}</h3>
-                <p className="text-sm font-light leading-relaxed text-muted">{body}</p>
+              <StaggerItem as="li" key={title} className="grid grid-cols-[2.25rem_1fr] items-start gap-4">
+                <span className="grid size-9 place-items-center rounded-full border border-gold/60 bg-white font-serif text-base text-navy" aria-hidden>
+                  {i + 1}
+                </span>
+                <div className="grid gap-1">
+                  <h3 className="font-serif text-xl text-navy">{title}</h3>
+                  <p className="text-[15px] font-light leading-relaxed text-muted">{body}</p>
+                </div>
               </StaggerItem>
             ))}
           </Stagger>

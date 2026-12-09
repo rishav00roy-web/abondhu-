@@ -85,7 +85,7 @@ export function ProcessRing({ className }: { className?: string }) {
       </div>
 
       {/* step words in the four corners, a real list for screen readers */}
-      <ol className="absolute -inset-2 sm:-inset-6">
+      <ol className="absolute inset-[3%] sm:inset-[5%]">
         {STEPS.map((s, i) => (
           <li
             key={s.word}

@@ -95,12 +95,9 @@ export function WhatWeBuy() {
                     {SHOW_RATES ? (
                       inr(b.price)
                     ) : (
-                      <>
-                        <span aria-hidden className="inline-block select-none blur-[5px]">{inr(maskRate(b.price))}</span>
-                        <span className="sr-only">Rate coming soon</span>
-                      </>
+                      <span className="font-sans text-sm font-medium text-forest">Rate at your door</span>
                     )}
-                    <span className="text-sm text-faint" aria-hidden={!SHOW_RATES}>/{b.unit}</span>
+                    {SHOW_RATES && <span className="text-sm text-faint">/{b.unit}</span>}
                   </span>
                   <span className="text-[13px] font-light text-muted">{b.examples}</span>
                 </button>
