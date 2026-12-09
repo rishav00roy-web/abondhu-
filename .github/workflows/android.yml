@@ -97,7 +97,8 @@ jobs:
         if: steps.key.outputs.signed == 'true' && steps.check.outputs.key_ok != 'true'
         run: exit 1
 
-  # Installs the APK on Android emulators, opens it, and prints what happened (crashes, the screen on top).
+  # Installs the APK on Android 8.0 and 14 emulators and opens it: fails if the app crashes or Chrome
+  # isn't showing the site after 20 seconds.
   launch-test:
     needs: build
     if: ${{ !cancelled() }}
@@ -130,4 +131,6 @@ jobs:
             adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n com.abondhu.app/com.google.androidbrowserhelper.trusted.LauncherActivity || true
             sleep 20
             adb shell dumpsys activity activities | grep -E "ResumedActivity|\* Hist" || true
-            adb logcat -d -v brief | grep -vi "slow operation" | grep -iE "AndroidRuntime|FATAL|abondhu|browserhelper|TwaLauncher|LauncherActivity|CustomTab|ActivityTaskManager|ActivityManager: (START|Displayed|Killing|Force)|chrome" | head -120 || true
+            adb logcat -d -v brief | grep -vi "slow operation" | grep -iE "AndroidRuntime|FATAL|abondhu|browserhelper|TWA|CustomTab|ActivityTaskManager: START|ActivityManager: (START|Displayed)" | head -80 || true
+            sh -c '! adb logcat -d -v brief | grep -q "Process: com.abondhu.app, PID"' || { echo "::error::The app crashed on Android ${{ matrix.api }}"; exit 1; }
+            sh -c 'adb shell dumpsys activity activities | grep -E "ResumedActivity" | grep -q com.android.chrome' || { echo "::error::Chrome is not showing the site on Android ${{ matrix.api }}"; exit 1; }
