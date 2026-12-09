@@ -3,7 +3,9 @@ import { impactOf, monthStartIST, type Impact, type ImpactRow } from "@/lib/eco-
 import { supabaseAdmin } from "./supabase-admin";
 
 const PAGE = 1000; // Supabase returns at most 1,000 rows per request
-const MAX_PAGES = 200; // safety stop: 200,000 weighed items
+// Safety stop at 200,000 weighed items. Past it the card is left out rather than showing short totals;
+// by then the sums should move into a database view.
+const MAX_PAGES = 200;
 
 type Row = {
   quantity: number | string;
@@ -20,7 +22,8 @@ type Row = {
 export async function ecoImpact(): Promise<{ month: Impact; all: Impact } | null> {
   try {
     const rows: ImpactRow[] = [];
-    for (let page = 0; page < MAX_PAGES; page++) {
+    for (let page = 0; ; page++) {
+      if (page === MAX_PAGES) throw new Error(`more than ${MAX_PAGES * PAGE} weighed items: move the sums into a view`);
       const { data, error } = await supabaseAdmin()
         .from("pickup_items")
         .select("quantity, item_name, pickups!inner(completed_at), materials(material_categories(slug))")
