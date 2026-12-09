@@ -1,0 +1,51 @@
+plugins {
+    id "com.android.application"
+}
+
+// The release signing key comes from the build environment (GitHub Actions secrets), never from the repo.
+def keystoreFile = System.getenv("ABONDHU_KEYSTORE")
+def keystorePassword = System.getenv("ABONDHU_KEYSTORE_PASSWORD")
+def build = System.getenv("VERSION_CODE") ?: "1"
+
+android {
+    namespace "com.abondhu.app"
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "com.abondhu.app"
+        minSdk 21
+        targetSdk 36
+        versionCode build as Integer
+        versionName "1.0.${build}"
+    }
+
+    signingConfigs {
+        if (keystoreFile) {
+            release {
+                storeFile file(keystoreFile)
+                storePassword keystorePassword
+                keyAlias "abondhu"
+                keyPassword keystorePassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (keystoreFile) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // Google's Trusted Web Activity helper: opens the site full screen in the phone's Chrome.
+    implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.7.4"
+}
