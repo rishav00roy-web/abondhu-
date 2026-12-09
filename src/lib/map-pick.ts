@@ -38,6 +38,26 @@ export function areaFromPin(found: { area: string | undefined; pin: string }, cu
   return matchAreaPin(found.area ?? OTHER_AREA, found.pin);
 }
 
+/** The address part of the booking form that the map can fill. */
+export interface PlaceFields {
+  line1: string;
+  area: string;
+  pin: string;
+  point: { lat: number; lng: number } | null;
+  fromPin: boolean; // the line was filled from the pin and not typed over since
+  typed: boolean; // the customer typed the address, area or pincode by hand
+}
+
+/**
+ * The form after the pin moves. The spot is always kept. The address, area and pincode fill from the map
+ * until the customer types any of them by hand (or empties the address box): a lookup that lands late
+ * never wipes what they typed. The dealer still sees the typed address next to the pin.
+ */
+export function applyPick<T extends PlaceFields>(form: T, point: { lat: number; lng: number }, found: ReturnType<typeof readPlace>): T {
+  if (!found || (form.typed && form.line1.trim())) return { ...form, point };
+  return { ...form, point, ...areaFromPin(found, form), ...(found.line ? { line1: found.line, fromPin: true } : {}), typed: false };
+}
+
 /** A point rounded the way the database keeps it (6 decimals, about 10 cm). */
 export const roundPoint = (p: { lat: number; lng: number }) => ({ lat: Math.round(p.lat * 1e6) / 1e6, lng: Math.round(p.lng * 1e6) / 1e6 });
 

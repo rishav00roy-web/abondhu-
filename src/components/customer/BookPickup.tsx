@@ -12,7 +12,7 @@ import { readyPhoto } from "@/lib/shrink-photo";
 import { AREA_PINS, areaInLine, LOCALITIES, matchAreaPin, OTHER_AREA, pinForArea } from "@/lib/site-data";
 import { authedFetch, getSupabase, isNetworkError, NETWORK_ERR, postJson } from "@/lib/supabase";
 import { useAction } from "@/lib/use-action";
-import { areaFromPin, isPoint } from "@/lib/map-pick";
+import { applyPick, isPoint } from "@/lib/map-pick";
 import { type Found, MapPicker, type Point } from "./MapPicker";
 import { PriceEstimate } from "./PriceEstimate";
 import { cn, EASE_OUT } from "@/lib/utils";
@@ -51,7 +51,7 @@ interface Form {
   photo: File | null; // optional photo of all the scrap together
   point: Point | null; // the map pin, when the customer set one (or their last booking had one)
   fromPin: boolean; // the address line was filled from the pin and not typed over since
-  typed: boolean; // the customer typed the address line by hand, so moving the pin leaves it alone
+  typed: boolean; // the customer typed the address, area or pincode by hand, so moving the pin leaves them alone
 }
 
 /** An item row as typed. `id` only keeps React's keys steady when rows are removed. */
@@ -79,7 +79,8 @@ export function BookPickup() {
   // The estimate only needs what was typed, without the row ids.
   const typedItems = useMemo(() => f.items.map(({ scrap, other, kg }) => ({ scrap, other, kg })), [f.items]);
   const pickDay = (day: string) => setF((p) => ({ ...p, day, slot: slotsFor(day).includes(p.slot) ? p.slot : slotsFor(day)[0] }));
-  const pickArea = (area: string) => setF((p) => ({ ...p, area, pin: pinForArea(area, p.pin) }));
+  const pickArea = (area: string) => setF((p) => ({ ...p, area, pin: pinForArea(area, p.pin), typed: true }));
+  const typePin = (pin: string) => setF((p) => ({ ...p, pin, typed: true }));
   const areaPins = AREA_PINS[f.area]; // undefined for "Elsewhere": the pincode is typed
 
   /** Re-reads the clock; keeps the chosen day and time if still open, else moves to the first open one. */
@@ -141,13 +142,9 @@ export function BookPickup() {
     load();
   }, [load]);
 
-  /** The pin moved: keep the spot, and fill the address from what the map knows there (unless the customer typed it). */
+  /** The pin moved: keep the spot, and fill the address from what the map knows there (see applyPick). */
   const onPick = useCallback((point: Point, found: Found) => {
-    setF((p) => {
-      if (!found) return { ...p, point };
-      const fill = found.line && (!p.typed || !p.line1.trim());
-      return { ...p, point, ...areaFromPin(found, p), ...(fill ? { line1: found.line, fromPin: true, typed: false } : {}) };
-    });
+    setF((p) => applyPick(p, point, found));
   }, []);
 
   const fail = (msg: string): never => {
@@ -316,11 +313,11 @@ export function BookPickup() {
               </Field>
               <Field id="bp-pin" label="Pincode">
                 {areaPins ? (
-                  <select id="bp-pin" className={field} autoComplete="postal-code" value={f.pin} onChange={(e) => set("pin", e.target.value)}>
+                  <select id="bp-pin" className={field} autoComplete="postal-code" value={f.pin} onChange={(e) => typePin(e.target.value)}>
                     {areaPins.map((p) => <option key={p}>{p}</option>)}
                   </select>
                 ) : (
-                  <input id="bp-pin" className={field} inputMode="numeric" autoComplete="postal-code" placeholder="785001" maxLength={6} value={f.pin} onChange={(e) => set("pin", e.target.value.replace(/\D/g, ""))} />
+                  <input id="bp-pin" className={field} inputMode="numeric" autoComplete="postal-code" placeholder="785001" maxLength={6} value={f.pin} onChange={(e) => typePin(e.target.value.replace(/\D/g, ""))} />
                 )}
               </Field>
               <Field id="bp-day" label="Pickup day">

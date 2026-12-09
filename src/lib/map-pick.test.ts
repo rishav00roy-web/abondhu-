@@ -1,7 +1,7 @@
 // Run with `npm test`.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { areaFromPin, isPoint, readPlace, reverseUrl, roundPoint } from "./map-pick.ts";
+import { applyPick, areaFromPin, isPoint, readPlace, reverseUrl, roundPoint } from "./map-pick.ts";
 import { OTHER_AREA } from "./site-data.ts";
 
 test("readPlace keeps house, road and locality; drops city, state and country", () => {
@@ -38,4 +38,18 @@ test("roundPoint and isPoint", () => {
   assert.equal(isPoint(0, 0), false);
   assert.equal(isPoint("26.7", 94.2), false);
   assert.equal(isPoint(91, 94.2), false);
+});
+
+test("applyPick fills from the map until the customer types, then only moves the pin", () => {
+  const found = { line: "KB Road, Gar-Ali", area: "Gar-Ali", pin: "785001" };
+  const at = { lat: 26.75, lng: 94.2 };
+  const blank = { line1: "", area: "Pulibor", pin: "785006", point: null, fromPin: false, typed: false };
+  assert.deepEqual(applyPick(blank, at, found), { line1: "KB Road, Gar-Ali", area: "Gar-Ali", pin: "785001", point: at, fromPin: true, typed: false });
+  // Typed address, area or pincode: a late lookup keeps them and only moves the pin.
+  const typed = { line1: "House 9, near Namghar", area: "Pulibor", pin: "785006", point: null, fromPin: false, typed: true };
+  assert.deepEqual(applyPick(typed, at, found), { ...typed, point: at });
+  // An emptied address box fills again.
+  assert.equal(applyPick({ ...typed, line1: " " }, at, found).line1, "KB Road, Gar-Ali");
+  // Nothing found: the spot is kept, the form is not touched.
+  assert.deepEqual(applyPick(blank, at, null), { ...blank, point: at });
 });
