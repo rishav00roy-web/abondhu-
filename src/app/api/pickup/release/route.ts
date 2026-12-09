@@ -11,8 +11,8 @@ export const runtime = "nodejs";
  *
  * Needs no login: it only sends alerts that are already due, each one once
  * (others_told_at is claimed in one update, and dealers already told are skipped),
- * so calling it more often changes nothing. If sending fails for a pickup, the admin
- * page still flags it as "No dealer yet" after an hour.
+ * so calling it more often changes nothing. If telling the dealers fails, the pickup
+ * is handed back and the next run tries again.
  */
 export async function POST() {
   try {
@@ -26,14 +26,17 @@ export async function POST() {
       .not("preferred_vendor_id", "is", null)
       .is("others_told_at", null)
       .lt("requested_at", due)
-      .select("code, pincode, customer_note, pincodes(area_name)");
+      .select("id, code, pincode, customer_note, pincodes(area_name)");
     if (error) throw error;
     let told = 0;
     for (const p of data ?? []) {
-      told += await tellDealers(p).catch((e) => {
+      try {
+        told += await tellDealers(p);
+      } catch (e) {
+        // Hand it back so the next run tries again; dealers already told are skipped then.
         console.error("release: could not tell dealers", p.code, e);
-        return 0;
-      });
+        await db.from("pickups").update({ others_told_at: null }).eq("id", p.id);
+      }
     }
     return Response.json({ pickups: data?.length ?? 0, told });
   } catch (e) {
