@@ -61,10 +61,11 @@ jobs:
           APK=$(ls abondhu.apk abondhu-test.apk 2>/dev/null | head -1)
           "$BT/aapt2" dump badging "$APK" | grep -E "^package:|^sdkVersion|^targetSdkVersion|^application-label:|^launchable-activity"
           "$BT/aapt2" dump resources "$APK" | grep -A1 -E "string/(launch_url|asset_statements)"
-          "$BT/apksigner" verify --print-certs "$APK" | grep -E "Signer #1 certificate (DN|SHA-256)"
+          "$BT/apksigner" verify --print-certs "$APK"
           # A signed build must use the key the site vouches for, or the app would show Chrome's address bar.
           if [ "$APK" = abondhu.apk ]; then
-            FP=$("$BT/apksigner" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//')
+            FP=$("$BT/apksigner" verify --print-certs "$APK" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1 | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//')
+            [ -n "$FP" ] || { echo "::error::Could not read the APK's signing key"; exit 1; }
             grep -q "$FP" "src/app/.well-known/assetlinks.json/route.ts" || { echo "::error::The APK's signing key $FP is not in src/app/.well-known/assetlinks.json/route.ts"; exit 1; }
           fi
 
