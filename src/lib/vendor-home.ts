@@ -19,6 +19,7 @@ export interface PickupLite {
   note: string | null;
   photos: string[]; // storage paths of the customer's scrap photos: one per item, then one of everything
   mine: boolean; // false = an open pickup in the vendor's area, not taken yet
+  forYou: boolean; // the customer asked for this dealer again
 }
 
 /** Abondhu's help line. Placeholder until the real WhatsApp number is in. */
@@ -30,7 +31,10 @@ const num = (v: number | string | null | undefined) => (v == null ? 0 : Number(v
 /** Open pickups nearby to accept (oldest first), the vendor's own still to do (soonest first) and finished (newest first). */
 export function splitPickups(pickups: PickupLite[]) {
   const when = (p: PickupLite) => (p.slot_date ? `${p.slot_date}T${p.start_time ?? "00:00:00"}` : p.requested_at);
-  const nearby = pickups.filter((p) => !p.mine && p.status === "requested").sort((a, b) => a.requested_at.localeCompare(b.requested_at));
+  // Ones the customer asked this dealer for come first: the others in the area can't take them yet.
+  const nearby = pickups
+    .filter((p) => !p.mine && p.status === "requested")
+    .sort((a, b) => Number(b.forYou) - Number(a.forYou) || a.requested_at.localeCompare(b.requested_at));
   const mine = pickups.filter((p) => p.mine);
   const upcoming = mine.filter((p) => ACTIVE.includes(p.status)).sort((a, b) => when(a).localeCompare(when(b)));
   const done = mine

@@ -6,7 +6,7 @@
 // One still waiting after an hour is flagged so the team can call a dealer.
 import { Eye, MapPin, MessageCircle, Phone, Truck } from "lucide-react";
 import { useEffect, useState } from "react";
-import { alertText, placeLabel, whatsappLink } from "@/lib/dealer-alert";
+import { alertText, FIRST_PICK_MINUTES, placeLabel, whatsappLink } from "@/lib/dealer-alert";
 import { SITE_URL } from "@/lib/site-data";
 import { getSupabase } from "@/lib/supabase";
 import { Panel, Skeleton } from "./AdminHome";
@@ -25,6 +25,8 @@ interface Row {
   address: { line1: string; latitude: number | string | null; longitude: number | string | null } | null;
   photos: { storage_path: string }[];
   place: { area_name: string | null } | null;
+  preferred: { business_name: string | null } | null; // "same dealer as last time"
+  preferred_vendor_id: string | null;
 }
 
 /** An approved dealer and the pincodes they cover. */
@@ -50,7 +52,7 @@ export function PickupsPanel({ version }: { version: number }) {
     if (!sb) return;
     Promise.all([
       sb.from("pickups")
-        .select("id, code, status, pincode, customer_note, requested_at, customer:profiles!pickups_customer_id_fkey(full_name, phone), address:addresses!pickups_address_id_fkey(line1, latitude, longitude), photos:pickup_photos(storage_path), place:pincodes(area_name)")
+        .select("id, code, status, pincode, customer_note, requested_at, customer:profiles!pickups_customer_id_fkey(full_name, phone), address:addresses!pickups_address_id_fkey(line1, latitude, longitude), photos:pickup_photos(storage_path), place:pincodes(area_name), preferred_vendor_id, preferred:vendors!pickups_preferred_vendor_id_fkey(business_name)")
         .in("status", OPEN)
         .order("requested_at", { ascending: false })
         .limit(50),
@@ -104,6 +106,9 @@ export function PickupsPanel({ version }: { version: number }) {
                 </a>
               )}
               {p.customer_note && <p className="text-ink">{p.customer_note}</p>}
+              {p.preferred_vendor_id && p.status === "requested" && (
+                <p className="text-xs font-semibold text-forest">Asked for the same dealer: {p.preferred?.business_name || "last dealer"} (first {FIRST_PICK_MINUTES} min)</p>
+              )}
               {sortPhotos(p.photos.map((ph) => ph.storage_path)).map((path) => (
                 <button
                   key={path}

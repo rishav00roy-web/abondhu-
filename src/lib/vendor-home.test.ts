@@ -5,7 +5,7 @@ import { helpLink, mapsLink, monthStats, pointOf, splitPickups, type PickupLite 
 
 const p = (id: string, status: PickupLite["status"], extra: Partial<PickupLite> = {}): PickupLite => ({
   id, code: `AB-${id}`, status, pincode: "785001", requested_at: "2026-11-01T10:00:00Z", completed_at: null,
-  total_weight_kg: null, slot_date: null, start_time: null, address: null, point: null, note: null, photos: [], mine: true, ...extra,
+  total_weight_kg: null, slot_date: null, start_time: null, address: null, point: null, note: null, photos: [], mine: true, forYou: false, ...extra,
 });
 
 test("splitPickups keeps active ones soonest first and finished ones newest first", () => {
@@ -30,6 +30,14 @@ test("splitPickups lists open pickups in the area to accept, oldest first", () =
   ]);
   assert.deepEqual(nearby.map((x) => x.id), ["a", "b"]);
   assert.deepEqual(upcoming.map((x) => x.id), ["own"]);
+});
+
+test("splitPickups puts pickups the customer asked this dealer for first", () => {
+  const { nearby } = splitPickups([
+    p("old", "requested", { mine: false, requested_at: "2026-11-01T10:00:00Z" }),
+    p("asked", "requested", { mine: false, forYou: true, requested_at: "2026-11-03T10:00:00Z" }),
+  ]);
+  assert.deepEqual(nearby.map((x) => x.id), ["asked", "old"]);
 });
 
 test("monthStats counts this month only and reads numeric strings", () => {

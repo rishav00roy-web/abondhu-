@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { AREA_PINS, areaInLine, matchAreaPin, OTHER_AREA, pinForArea } from "./site-data.ts";
-import { dayLabel, estimatePrice, isJorhatPin, isMobile, parseKg, pickupDays, pickupNote, photoName, photoWhich, readItems, SCRAP_TYPES, scrapChoices, sortPhotos, slotsFor, totalKg, itemsLine } from "./booking.ts";
+import { dayLabel, estimatePrice, isJorhatPin, isMobile, parseKg, pickupDays, pickupNote, photoName, photoWhich, readItems, SCRAP_TYPES, scrapChoices, sortPhotos, slotsFor, totalKg, itemsLine, lastDealerFits } from "./booking.ts";
 
 const now = new Date(2026, 10, 10, 21, 0); // Tue 10 Nov 2026, 9 pm
 
@@ -46,6 +46,23 @@ test("dealer alert has no address and links to the dealer home; WhatsApp link is
   assert.match(text, /https:\/\/abondhu\.com\/partner/);
   assert.doesNotMatch(alertText({ place: "785001", note: null, code: "AB-1", siteUrl: "x" }), /\n\n\n/);
   assert.equal(whatsappLink("+91 98640 12345", "Hi there"), "https://wa.me/919864012345?text=Hi%20there");
+});
+
+test("same dealer: the asked-for dealer's alert names their turn, and it matches the database's 30 minutes", async () => {
+  const { alertText, FIRST_PICK_MINUTES } = await import("./dealer-alert.ts");
+  const { readFileSync } = await import("node:fs");
+  const sql = readFileSync(new URL("../../supabase/migrations/20261209090000_same_dealer.sql", import.meta.url), "utf8");
+  assert.match(sql, new RegExp(`interval '${FIRST_PICK_MINUTES} minutes'`));
+  const mine = alertText({ place: "785001", note: null, code: "AB-1", siteUrl: "x", forYou: true });
+  assert.match(mine, new RegExp(`asked for you again.*within ${FIRST_PICK_MINUTES} minutes`));
+  assert.doesNotMatch(alertText({ place: "785001", note: null, code: "AB-1", siteUrl: "x" }), /asked for you/);
+});
+
+test("same dealer: offered only when the last dealer covers the pincode", () => {
+  const d = { vendor_id: "v", name: "Ramesh Scrap", pincodes: ["785001", "785006"] };
+  assert.equal(lastDealerFits(d, "785006"), true);
+  assert.equal(lastDealerFits(d, "785010"), false);
+  assert.equal(lastDealerFits(null, "785001"), false);
 });
 
 test("estimated weight: only sensible kilos count, and the estimate is weight times rate", () => {
