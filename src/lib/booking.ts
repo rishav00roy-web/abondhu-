@@ -197,3 +197,13 @@ export function takeDraft(): Draft {
     return {};
   }
 }
+
+/** The dealer who finished the customer's last pickup (my_last_dealer() in the database). */
+export interface LastDealer {
+  vendor_id: string;
+  name: string;
+  pincodes: string[];
+}
+
+/** "Same dealer as last time" is offered only when that dealer covers the pincode being booked. */
+export const lastDealerFits = (d: LastDealer | null, pin: string) => !!d && d.pincodes.includes(pin.trim());

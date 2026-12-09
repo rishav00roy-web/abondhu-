@@ -3,9 +3,7 @@
 // Home screen for an approved vendor: who they are, their pickups, their area and help.
 // Vendors accept new pickups in their area and add their workers here; weigh and pay arrive in later releases.
 import { motion, MotionConfig } from "framer-motion";
-import {
-  BadgeCheck, BellRing, CalendarClock, Check, CheckCircle2, Image as ImageIcon, Loader2, MapPin, MessageCircle, Navigation, Package, Phone, Scale, Users,
-} from "lucide-react";
+import { BadgeCheck, BellRing, CalendarClock, Check, CheckCircle2, Image as ImageIcon, Loader2, MapPin, MessageCircle, Navigation, Package, Phone, Scale, Star, Users } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
@@ -47,7 +45,7 @@ async function load(): Promise<Data> {
     sb.from("vendor_service_areas").select("pincode, pincodes(area_name)").eq("vendor_id", uid),
     sb
       .from("pickups")
-      .select("id, code, status, vendor_id, pincode, requested_at, completed_at, total_weight_kg, customer_note, pickup_slots(slot_date, start_time), addresses(line1, landmark), pickup_photos(storage_path)")
+      .select("id, code, status, vendor_id, preferred_vendor_id, pincode, requested_at, completed_at, total_weight_kg, customer_note, pickup_slots(slot_date, start_time), addresses(line1, landmark), pickup_photos(storage_path)")
       // Own pickups, plus open ones in the vendor's area (RLS shows only those; their address stays hidden until accepted).
       .or(`vendor_id.eq.${uid},status.eq.requested`)
       .order("requested_at", { ascending: false })
@@ -78,6 +76,7 @@ async function load(): Promise<Data> {
         address: addr ? [addr.line1, addr.landmark].filter(Boolean).join(", ") : null,
         photos: sortPhotos(((p.pickup_photos as { storage_path: string }[] | null) ?? []).map((ph) => ph.storage_path)),
         mine: p.vendor_id === uid,
+        forYou: p.preferred_vendor_id === uid,
       };
     }),
   };
@@ -178,6 +177,11 @@ export function VendorHome({ t, lang }: { t: Strings; lang: Lang }) {
             <p className="px-1 text-muted">{notice || h.nearbyHint}</p>
             {nearby.map((p) => (
               <Card key={p.id} className="flex flex-col gap-3 border-2 border-gold">
+                {p.forYou && (
+                  <p className="inline-flex items-center gap-2 self-start rounded-full bg-forest px-3 py-1 text-base font-bold text-white">
+                    <Star className="size-4 fill-current" /> {h.forYou}
+                  </p>
+                )}
                 <p className="flex gap-2 text-xl font-bold text-navy">
                   <MapPin className="mt-1 size-5 shrink-0 text-gold" />
                   <span>{areaName(p.pincode) ?? p.pincode}<span className="font-normal text-muted"> · {p.pincode}</span></span>

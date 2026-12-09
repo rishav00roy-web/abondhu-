@@ -131,6 +131,39 @@ select pg_temp.expect_error($$update public.pickups set total_amount = 99999 whe
 select pg_temp.expect_error($$insert into public.pickups (customer_id, address_id, pincode, town_id, total_amount) select auth.uid(), '00000000-0000-0000-0000-0000000000d1', '785001', 1, 5000$$, 'customer cannot book with a total filled in');
 select pg_temp.expect((select count(*) from public.pickup_status_history where pickup_id = '00000000-0000-0000-0000-0000000000e1') = 5, 'every status change is recorded');
 
+-- ---------- Same dealer as last time ----------
+select pg_temp.expect((select vendor_id from public.my_last_dealer()) = '00000000-0000-0000-0000-0000000000b1', 'customer can ask for the dealer who finished their last pickup');
+insert into public.pickups (id, customer_id, address_id, pincode, town_id, preferred_vendor_id)
+values ('00000000-0000-0000-0000-0000000000e7', auth.uid(), '00000000-0000-0000-0000-0000000000d1', '785001', 1, '00000000-0000-0000-0000-0000000000b2');
+select pg_temp.expect((select preferred_vendor_id is null from public.pickups where id = '00000000-0000-0000-0000-0000000000e7'), 'asking for a dealer who never served you is dropped');
+update public.pickups set status = 'cancelled' where id = '00000000-0000-0000-0000-0000000000e7';
+insert into public.pickups (id, customer_id, address_id, pincode, town_id, preferred_vendor_id)
+values ('00000000-0000-0000-0000-0000000000e8', auth.uid(), '00000000-0000-0000-0000-0000000000d1', '785001', 1, '00000000-0000-0000-0000-0000000000b1');
+select pg_temp.expect((select preferred_vendor_id = '00000000-0000-0000-0000-0000000000b1' from public.pickups where id = '00000000-0000-0000-0000-0000000000e8'), 'asking for your last dealer is kept');
+select pg_temp.expect_error($$update public.pickups set preferred_vendor_id = null where id = '00000000-0000-0000-0000-0000000000e8'$$, 'customer cannot change the asked-for dealer after booking');
+-- V3: another approved dealer in the same area
+reset role;
+insert into auth.users (id, phone, phone_confirmed_at) values ('00000000-0000-0000-0000-0000000000b3', '919800000009', now());
+insert into public.vendors (id, business_name, vendor_type, status) values ('00000000-0000-0000-0000-0000000000b3', 'Other Kabadi', 'scrap_shop', 'approved');
+insert into public.vendor_service_areas values ('00000000-0000-0000-0000-0000000000b3', '785001');
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000b3', true);
+select pg_temp.expect((select count(*) from public.pickups where id = '00000000-0000-0000-0000-0000000000e8') = 0, 'other dealers do not see it during the asked-for dealer''s turn');
+select pg_temp.expect_error($$select public.accept_pickup('00000000-0000-0000-0000-0000000000e8')$$, 'other dealers cannot accept it during the asked-for dealer''s turn');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000b1', true);
+select pg_temp.expect((select count(*) from public.pickups where id = '00000000-0000-0000-0000-0000000000e8') = 1, 'the asked-for dealer sees it at once');
+reset role;
+update public.pickups set requested_at = now() - interval '31 minutes' where id = '00000000-0000-0000-0000-0000000000e8';
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000b3', true);
+select pg_temp.expect((select count(*) from public.pickups where id = '00000000-0000-0000-0000-0000000000e8') = 1, 'after 30 minutes every dealer in the area sees it');
+select pg_temp.expect((public.accept_pickup('00000000-0000-0000-0000-0000000000e8')).vendor_id = '00000000-0000-0000-0000-0000000000b3', 'after 30 minutes any dealer in the area can accept it');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c1', true);
+update public.pickups set status = 'cancelled' where id = '00000000-0000-0000-0000-0000000000e8';
+reset role;
+delete from public.vendor_service_areas where vendor_id = '00000000-0000-0000-0000-0000000000b3';
+set local role authenticated;
+
 -- ---------- Aadhaar vault ----------
 reset role;
 set local role service_role;

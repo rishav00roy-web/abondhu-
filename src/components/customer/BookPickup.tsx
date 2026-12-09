@@ -7,10 +7,11 @@ import { useReducedSafe } from "@/lib/use-reduced";
 import { ArrowRight, Camera, Check, Loader2, Package, Plus, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { btn } from "@/components/site/ui";
-import { dayLabel, isJorhatPin, isMobile, itemsLine, MAX_ITEMS, OTHER_MAX, OTHER_SCRAP, pickupDays, pickupNote, readItems, scrapChoices, type ScrapItem, slotsFor, takeDraft, totalKg } from "@/lib/booking";
+import { dayLabel, isJorhatPin, isMobile, itemsLine, lastDealerFits, type LastDealer, MAX_ITEMS, OTHER_MAX, OTHER_SCRAP, pickupDays, pickupNote, readItems, scrapChoices, type ScrapItem, slotsFor, takeDraft, totalKg } from "@/lib/booking";
 import { readyPhoto } from "@/lib/shrink-photo";
 import { AREA_PINS, areaInLine, LOCALITIES, matchAreaPin, OTHER_AREA, pinForArea } from "@/lib/site-data";
 import { authedFetch, getSupabase, isNetworkError, NETWORK_ERR, postJson } from "@/lib/supabase";
+import { FIRST_PICK_MINUTES } from "@/lib/dealer-alert";
 import { useAction } from "@/lib/use-action";
 import { PriceEstimate } from "./PriceEstimate";
 import { cn, EASE_OUT } from "@/lib/utils";
@@ -47,6 +48,7 @@ interface Form {
   slot: string;
   items: Row[]; // what scrap and about how many kg, one row per kind
   photo: File | null; // optional photo of all the scrap together
+  sameDealer: boolean; // send it to the last dealer first (only offered when there is one)
 }
 
 /** An item row as typed. `id` only keeps React's keys steady when rows are removed. */
@@ -60,11 +62,12 @@ export function BookPickup() {
   // Days and slots follow the clock: past slots drop off when the page has been open a while.
   const [now, setNow] = useState(() => new Date());
   const days = useMemo(() => pickupDays(now), [now]);
-  const [f, setF] = useState<Form>({ name: "", phone: "", area: LOCALITIES[0], line1: "", pin: "", day: days[0], slot: slotsFor(days[0])[0], items: [emptyRow()], photo: null });
+  const [f, setF] = useState<Form>({ name: "", phone: "", area: LOCALITIES[0], line1: "", pin: "", day: days[0], slot: slotsFor(days[0])[0], items: [emptyRow()], photo: null, sameDealer: true });
   const [savedPhone, setSavedPhone] = useState<string | null>(null); // phone already on the profile
   const [lastAddress, setLastAddress] = useState<{ id: string; line1: string; pincode: string } | null>(null);
   const [pickups, setPickups] = useState<MyPickup[] | null>(null);
-  const [booked, setBooked] = useState<{ code: string; photoFailed: boolean } | null>(null); // the pickup just booked
+  const [lastDealer, setLastDealer] = useState<LastDealer | null>(null); // who finished the last pickup, if anyone
+  const [booked, setBooked] = useState<{ code: string; photoFailed: boolean; dealer: string | null } | null>(null); // the pickup just booked
   const { busy, err, run } = useAction();
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((p) => ({ ...p, [k]: v }));
   const slots = useMemo(() => slotsFor(f.day, now), [f.day, now]);
@@ -102,16 +105,18 @@ export function BookPickup() {
     if (!sb) return;
     const uid = (await sb.auth.getSession()).data.session?.user.id;
     if (!uid) return;
-    const [prof, addr, picks] = await Promise.all([
+    const [prof, addr, picks, last] = await Promise.all([
       sb.from("profiles").select("full_name, phone").eq("id", uid).single(),
       sb.from("addresses").select("id, line1, pincode").eq("profile_id", uid).order("created_at", { ascending: false }).limit(1).maybeSingle(),
       sb.from("pickups").select("id, code, status, customer_note, requested_at").eq("customer_id", uid).order("requested_at", { ascending: false }).limit(20),
+      sb.rpc("my_last_dealer").maybeSingle<LastDealer>(),
     ]);
     const draft = takeDraft();
     const phone = prof.data?.phone?.replace(/^\+91/, "") ?? null;
     setSavedPhone(phone);
     setLastAddress(addr.data ?? null);
     setPickups((picks.data as MyPickup[]) ?? []);
+    setLastDealer(last.data ?? null); // no row, or the database not updated yet: the choice just doesn't show
     const savedLine = addr.data?.line1 ?? "";
     setF((p) => {
       // A repeat booking opens on the area of the last address.
@@ -184,9 +189,15 @@ export function BookPickup() {
         addressId = data!.id;
       }
 
+      // The database checks this dealer really served this customer and covers the pincode.
+      const dealer = f.sameDealer && lastDealerFits(lastDealer, f.pin) ? lastDealer : null;
       const { data: pickup, error } = await sb!
         .from("pickups")
-        .insert({ customer_id: uid, address_id: addressId, pincode: f.pin.trim(), town_id: pin!.town_id, customer_note: pickupNote(f.day, f.slot, itemsLine(items)), estimated_weight_kg: totalKg(items) })
+        .insert({
+          customer_id: uid, address_id: addressId, pincode: f.pin.trim(), town_id: pin!.town_id,
+          customer_note: pickupNote(f.day, f.slot, itemsLine(items)), estimated_weight_kg: totalKg(items),
+          ...(dealer ? { preferred_vendor_id: dealer.vendor_id } : {}),
+        })
         .select("id, code")
         .single();
       if (error?.hint === "open_limit") fail("You already have 3 pickups booked. You can book again when one is done.");
@@ -208,7 +219,7 @@ export function BookPickup() {
       const photoFailed = results.includes(false);
       // Tell the dealers who cover this pincode. If this fails, admin sees the pickup waiting and calls one.
       await postJson("/api/pickup/notify", { pickupId: pickup!.id }).catch(() => {});
-      setBooked({ code: pickup!.code, photoFailed });
+      setBooked({ code: pickup!.code, photoFailed, dealer: dealer?.name ?? null });
       setF((p) => ({ ...p, items: [emptyRow()], photo: null }));
       await load();
     });
@@ -239,6 +250,11 @@ export function BookPickup() {
             <p className="max-w-[52ch] leading-relaxed text-muted">
               Your booking number is <b className="font-mono text-navy">{booked.code}</b>. We&apos;ll call you to confirm the time.
             </p>
+            {booked.dealer && (
+              <p className="max-w-[52ch] leading-relaxed text-muted">
+                We sent it to <b className="text-navy">{booked.dealer}</b> first. If they can&apos;t take it in {FIRST_PICK_MINUTES} minutes, another dealer nearby will.
+              </p>
+            )}
             {booked.photoFailed && (
               <p className="max-w-[52ch] text-sm text-muted">A photo didn&apos;t upload. That&apos;s fine: you can show the scrap when the dealer comes.</p>
             )}
@@ -304,6 +320,7 @@ export function BookPickup() {
                   {slots.map((s) => <option key={s}>{s}</option>)}
                 </select>
               </Field>
+              {lastDealerFits(lastDealer, f.pin) && <SameDealer name={lastDealer!.name} checked={f.sameDealer} onChange={(v) => set("sameDealer", v)} />}
               <ScrapItems items={f.items} onChange={setItem} onAdd={addItem} onRemove={removeItem} />
               <PriceEstimate items={typedItems} />
               <AllScrapPhoto file={f.photo} onPick={(x) => set("photo", x)} />
@@ -391,6 +408,24 @@ function ScrapItems({ items, onChange, onAdd, onRemove }: { items: Row[]; onChan
         </button>
       )}
     </fieldset>
+  );
+}
+
+/** "Same dealer as last time": one big tick box, on by default for a returning customer. */
+function SameDealer({ name, checked, onChange }: { name: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label
+      className={cn(
+        "flex cursor-pointer items-start gap-3 rounded-sm border bg-white p-4 transition-colors duration-200 hover:border-navy focus-within:ring-2 focus-within:ring-gold/60 sm:col-span-2",
+        checked ? "border-forest/60 bg-[#F3F8F6]" : "border-navy/15",
+      )}
+    >
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-forest" />
+      <span className="grid gap-0.5">
+        <span className="font-medium text-navy">Same dealer as last time: {name}</span>
+        <span className="text-sm text-muted">They get it first. If they can&apos;t take it in {FIRST_PICK_MINUTES} minutes, we send it to other dealers nearby.</span>
+      </span>
+    </label>
   );
 }
 
