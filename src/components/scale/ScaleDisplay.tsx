@@ -51,11 +51,11 @@ export function ScaleDisplay({
       </div>
       <div className="mt-2 grid grid-cols-2 gap-2">
         <div className="scale-glass flex items-end justify-between gap-2 px-3 py-2">
-          <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/55">₹/{unit === "kg" ? "kg" : "pc"}</span>
+          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/65">₹/{unit === "kg" ? "kg" : "pc"}</span>
           <Segments text={String(rate)} cells={4} className={`h-6 w-auto sm:h-7 ${money}`} />
         </div>
         <div className="scale-glass flex items-end justify-between gap-2 px-3 py-2">
-          <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/55">₹</span>
+          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/65">₹</span>
           <Segments text={String(Math.round(amount))} cells={5} className={`h-6 w-auto sm:h-7 ${money}`} />
         </div>
       </div>
