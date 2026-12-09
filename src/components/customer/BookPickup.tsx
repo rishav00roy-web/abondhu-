@@ -51,6 +51,7 @@ interface Form {
   photo: File | null; // optional photo of all the scrap together
   point: Point | null; // the map pin, when the customer set one (or their last booking had one)
   fromPin: boolean; // the address line was filled from the pin and not typed over since
+  typed: boolean; // the customer typed the address line by hand, so moving the pin leaves it alone
 }
 
 /** An item row as typed. `id` only keeps React's keys steady when rows are removed. */
@@ -64,7 +65,7 @@ export function BookPickup() {
   // Days and slots follow the clock: past slots drop off when the page has been open a while.
   const [now, setNow] = useState(() => new Date());
   const days = useMemo(() => pickupDays(now), [now]);
-  const [f, setF] = useState<Form>({ name: "", phone: "", area: LOCALITIES[0], line1: "", pin: "", day: days[0], slot: slotsFor(days[0])[0], items: [emptyRow()], photo: null, point: null, fromPin: false });
+  const [f, setF] = useState<Form>({ name: "", phone: "", area: LOCALITIES[0], line1: "", pin: "", day: days[0], slot: slotsFor(days[0])[0], items: [emptyRow()], photo: null, point: null, fromPin: false, typed: false });
   const [savedPhone, setSavedPhone] = useState<string | null>(null); // phone already on the profile
   const [lastAddress, setLastAddress] = useState<{ id: string; line1: string; pincode: string; point: Point | null } | null>(null);
   const [pickups, setPickups] = useState<MyPickup[] | null>(null);
@@ -140,9 +141,13 @@ export function BookPickup() {
     load();
   }, [load]);
 
-  /** The pin moved: keep the spot, and fill the address from what the map knows there. */
+  /** The pin moved: keep the spot, and fill the address from what the map knows there (unless the customer typed it). */
   const onPick = useCallback((point: Point, found: Found) => {
-    setF((p) => (found ? { ...p, point, ...areaFromPin(found, p), ...(found.line ? { line1: found.line, fromPin: true } : {}) } : { ...p, point }));
+    setF((p) => {
+      if (!found) return { ...p, point };
+      const fill = found.line && (!p.typed || !p.line1.trim());
+      return { ...p, point, ...areaFromPin(found, p), ...(fill ? { line1: found.line, fromPin: true, typed: false } : {}) };
+    });
   }, []);
 
   const fail = (msg: string): never => {
@@ -298,7 +303,7 @@ export function BookPickup() {
                   placeholder="House 12, near the Namghar"
                   maxLength={200}
                   value={f.line1}
-                  onChange={(e) => setF((p) => ({ ...p, line1: e.target.value, fromPin: false }))}
+                  onChange={(e) => setF((p) => ({ ...p, line1: e.target.value, fromPin: false, typed: true }))}
                   aria-describedby={f.fromPin ? "bp-line1-pin" : undefined}
                 />
                 {f.fromPin && <p id="bp-line1-pin" className="text-sm text-forest">Filled from the pin. Add your house number.</p>}
