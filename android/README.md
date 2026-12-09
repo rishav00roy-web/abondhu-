@@ -15,7 +15,7 @@ app is a thin shell and the phone's Chrome shows the live site inside it, withou
 - **Logins** (Google, email code) work as on the website, because it is real Chrome, not a WebView.
 - **abondhu.com links** (for example from WhatsApp) open in the app once it is installed.
 - It needs Chrome (or another browser that supports TWAs, like Edge or Samsung Internet) on the phone.
-  Almost every Android phone has Chrome. Android 5.0 or newer.
+  Almost every Android phone has Chrome. Android 7.0 or newer.
 
 ## Building
 

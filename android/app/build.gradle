@@ -13,7 +13,7 @@ android {
 
     defaultConfig {
         applicationId "com.abondhu.app"
-        minSdk 21
+        minSdk 24
         targetSdk 36
         versionCode build as Integer
         versionName "1.0.${build}"
