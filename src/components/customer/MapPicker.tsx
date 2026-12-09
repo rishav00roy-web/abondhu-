@@ -6,10 +6,12 @@
 // it hides and the form works as before with the typed address.
 import "leaflet/dist/leaflet.css";
 import type { Map as LeafletMap } from "leaflet";
+import { motion } from "framer-motion";
 import { Crosshair, Loader2, MapPin } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { btn } from "@/components/site/ui";
 import { JORHAT, readPlace, reverseUrl, roundPoint } from "@/lib/map-pick";
+import { useReducedSafe } from "@/lib/use-reduced";
 import { cn } from "@/lib/utils";
 
 const label = "text-[11px] font-bold uppercase tracking-[0.15em] text-navy";
@@ -27,6 +29,9 @@ export function MapPicker({ start, onPick }: { start: Point | null; onPick: (p: 
   const [state, setState] = useState<"loading" | "ready" | "off">("loading");
   const [locating, setLocating] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [moving, setLifted] = useState(false); // the map is moving: the pin lifts, then drops when it stops
+  const reduce = useReducedSafe();
+  const lifted = moving && !reduce; // the pin stays still for people who ask for less motion
 
   useEffect(() => {
     pickRef.current = onPick;
@@ -81,6 +86,8 @@ export function MapPicker({ start, onPick }: { start: Point | null; onPick: (p: 
           setNote(null);
         });
         m.on("dragend", () => pick());
+        m.on("movestart", () => setLifted(true));
+        m.on("moveend", () => setLifted(false));
         map.current = m;
         setState("ready");
       })
@@ -137,8 +144,22 @@ export function MapPicker({ start, onPick }: { start: Point | null; onPick: (p: 
         ) : (
           <>
             {/* The pin stays in the middle; the map moves under it. Its tip marks the spot. */}
-            <MapPin aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 size-11 -translate-x-1/2 -translate-y-full fill-navy text-white drop-shadow-lg" strokeWidth={1.5} />
-            <span aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-1.5 w-4 -translate-x-1/2 rounded-full bg-navy/30 blur-[1px]" />
+            {/* It lifts while the map moves and drops with a small bounce (still when the phone asks for less motion). */}
+            <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+              <motion.span
+                className="block h-1.5 w-4 rounded-full bg-navy/30 blur-[1px]"
+                animate={{ scale: lifted ? 1.5 : 1, opacity: lifted ? 0.5 : 1 }}
+                transition={{ duration: 0.2 }}
+              />
+            </div>
+            <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-full">
+              <motion.div
+                animate={{ y: lifted ? -12 : 0 }}
+                transition={lifted ? { duration: 0.15, ease: "easeOut" } : { type: "spring", stiffness: 600, damping: 14 }}
+              >
+                <MapPin className="size-11 fill-navy text-white drop-shadow-lg" strokeWidth={1.5} />
+              </motion.div>
+            </div>
           </>
         )}
       </div>
