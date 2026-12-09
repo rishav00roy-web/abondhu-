@@ -7,6 +7,8 @@ export const PAGES: { path: string; title: string; about: string }[] = [
   { path: "/", title: "Home", about: "What Abondhu is, how a pickup works, what dealers buy, booking, FAQ" },
   { path: "/about", title: "About and contact", about: "Who runs Abondhu and how to reach us" },
   { path: "/waste-guide", title: "Know your waste", about: "How to sort home waste: what a scrap dealer buys, what to compost, what goes to the town collector" },
+  { path: "/business", title: "For businesses", about: "Bulk or regular scrap pickups for shops, offices, hotels, schools and tea estates, with a request form" },
+  { path: "/societies", title: "For housing societies", about: "A regular Scrap Day for apartments, colonies and townships (zero-waste society), with a request form" },
   { path: "/vendor", title: "For scrap dealers", about: "How scrap dealers join Abondhu" },
   { path: "/partner", title: "Dealer sign-up", about: "Sign-up form for scrap dealers" },
   { path: "/privacy", title: "Privacy policy", about: "What we collect and how we keep it safe" },

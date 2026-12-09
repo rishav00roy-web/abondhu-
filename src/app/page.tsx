@@ -7,6 +7,7 @@ import { Hero } from "@/components/site/Hero";
 import { Nav } from "@/components/site/Nav";
 import { VendorCta } from "@/components/site/VendorCta";
 import { WhatWeBuy } from "@/components/site/WhatWeBuy";
+import { WhoFor } from "@/components/site/WhoFor";
 import { Closing, Faq, Footer, HowItWorks, TrustStrip } from "@/components/site/Sections";
 import { ecoImpact } from "@/lib/server/eco-impact";
 import { SITE_JSON_LD } from "@/lib/structured-data";
@@ -28,6 +29,7 @@ export default async function Home() {
         <HowItWorks />
         <EcoImpact data={impact} />
         <WhatWeBuy />
+        <WhoFor />
         <BookingBar />
         <CompostKit />
         <VendorCta />
