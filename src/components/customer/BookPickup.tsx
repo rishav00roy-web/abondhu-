@@ -12,6 +12,8 @@ import { readyPhoto } from "@/lib/shrink-photo";
 import { AREA_PINS, areaInLine, LOCALITIES, matchAreaPin, OTHER_AREA, pinForArea } from "@/lib/site-data";
 import { authedFetch, getSupabase, isNetworkError, NETWORK_ERR, postJson } from "@/lib/supabase";
 import { useAction } from "@/lib/use-action";
+import { areaFromPin, isPoint } from "@/lib/map-pick";
+import { type Found, MapPicker, type Point } from "./MapPicker";
 import { PriceEstimate } from "./PriceEstimate";
 import { cn, EASE_OUT } from "@/lib/utils";
 
@@ -47,6 +49,8 @@ interface Form {
   slot: string;
   items: Row[]; // what scrap and about how many kg, one row per kind
   photo: File | null; // optional photo of all the scrap together
+  point: Point | null; // the map pin, when the customer set one (or their last booking had one)
+  fromPin: boolean; // the address line was filled from the pin and not typed over since
 }
 
 /** An item row as typed. `id` only keeps React's keys steady when rows are removed. */
@@ -60,9 +64,9 @@ export function BookPickup() {
   // Days and slots follow the clock: past slots drop off when the page has been open a while.
   const [now, setNow] = useState(() => new Date());
   const days = useMemo(() => pickupDays(now), [now]);
-  const [f, setF] = useState<Form>({ name: "", phone: "", area: LOCALITIES[0], line1: "", pin: "", day: days[0], slot: slotsFor(days[0])[0], items: [emptyRow()], photo: null });
+  const [f, setF] = useState<Form>({ name: "", phone: "", area: LOCALITIES[0], line1: "", pin: "", day: days[0], slot: slotsFor(days[0])[0], items: [emptyRow()], photo: null, point: null, fromPin: false });
   const [savedPhone, setSavedPhone] = useState<string | null>(null); // phone already on the profile
-  const [lastAddress, setLastAddress] = useState<{ id: string; line1: string; pincode: string } | null>(null);
+  const [lastAddress, setLastAddress] = useState<{ id: string; line1: string; pincode: string; point: Point | null } | null>(null);
   const [pickups, setPickups] = useState<MyPickup[] | null>(null);
   const [booked, setBooked] = useState<{ code: string; photoFailed: boolean } | null>(null); // the pickup just booked
   const { busy, err, run } = useAction();
@@ -104,13 +108,15 @@ export function BookPickup() {
     if (!uid) return;
     const [prof, addr, picks] = await Promise.all([
       sb.from("profiles").select("full_name, phone").eq("id", uid).single(),
-      sb.from("addresses").select("id, line1, pincode").eq("profile_id", uid).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+      sb.from("addresses").select("id, line1, pincode, latitude, longitude").eq("profile_id", uid).order("created_at", { ascending: false }).limit(1).maybeSingle(),
       sb.from("pickups").select("id, code, status, customer_note, requested_at").eq("customer_id", uid).order("requested_at", { ascending: false }).limit(20),
     ]);
     const draft = takeDraft();
     const phone = prof.data?.phone?.replace(/^\+91/, "") ?? null;
     setSavedPhone(phone);
-    setLastAddress(addr.data ?? null);
+    const a = addr.data;
+    const savedPoint = a && isPoint(Number(a.latitude), Number(a.longitude)) ? { lat: Number(a.latitude), lng: Number(a.longitude) } : null;
+    setLastAddress(a ? { id: a.id, line1: a.line1, pincode: a.pincode, point: savedPoint } : null);
     setPickups((picks.data as MyPickup[]) ?? []);
     const savedLine = addr.data?.line1 ?? "";
     setF((p) => {
@@ -122,6 +128,7 @@ export function BookPickup() {
         phone: phone ?? (draft.phone || p.phone),
         ...matchAreaPin(area, draft.pin || p.pin || addr.data?.pincode || ""),
         line1: p.line1 || savedLine,
+        point: p.point ?? savedPoint,
         ...(draft.day && days.includes(draft.day) ? { day: draft.day, slot: slotsFor(draft.day)[0] } : {}),
       };
     });
@@ -132,6 +139,11 @@ export function BookPickup() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
   }, [load]);
+
+  /** The pin moved: keep the spot, and fill the address from what the map knows there. */
+  const onPick = useCallback((point: Point, found: Found) => {
+    setF((p) => (found ? { ...p, point, ...areaFromPin(found, p), ...(found.line ? { line1: found.line, fromPin: true } : {}) } : { ...p, point }));
+  }, []);
 
   const fail = (msg: string): never => {
     throw new Error(msg);
@@ -173,11 +185,12 @@ export function BookPickup() {
 
       // Reuse the last address when nothing changed, so repeat bookings don't pile up copies.
       const fullLine = f.area === OTHER_AREA || line1.toLowerCase().includes(f.area.toLowerCase()) ? line1 : `${line1}, ${f.area}`;
-      let addressId = lastAddress && lastAddress.line1 === fullLine && lastAddress.pincode === f.pin.trim() ? lastAddress.id : null;
+      const samePoint = lastAddress?.point?.lat === f.point?.lat && lastAddress?.point?.lng === f.point?.lng;
+      let addressId = lastAddress && lastAddress.line1 === fullLine && lastAddress.pincode === f.pin.trim() && samePoint ? lastAddress.id : null;
       if (!addressId) {
         const { data, error } = await sb!
           .from("addresses")
-          .insert({ profile_id: uid, label: "home", line1: fullLine, pincode: f.pin.trim(), is_default: true })
+          .insert({ profile_id: uid, label: "home", line1: fullLine, pincode: f.pin.trim(), latitude: f.point?.lat ?? null, longitude: f.point?.lng ?? null, is_default: true })
           .select("id")
           .single();
         if (error) fail(isNetworkError(error.message) ? NETWORK_ERR : "Could not save your address. Please try again.");
@@ -276,8 +289,19 @@ export function BookPickup() {
                   onChange={(e) => set("phone", e.target.value.replace(/[^\d ]/g, ""))}
                 />
               </Field>
+              <MapPicker start={f.point} onPick={onPick} />
               <Field id="bp-line1" label="House and street" wide>
-                <input id="bp-line1" className={field} autoComplete="street-address" placeholder="House 12, near the Namghar" maxLength={200} value={f.line1} onChange={(e) => set("line1", e.target.value)} />
+                <input
+                  id="bp-line1"
+                  className={field}
+                  autoComplete="street-address"
+                  placeholder="House 12, near the Namghar"
+                  maxLength={200}
+                  value={f.line1}
+                  onChange={(e) => setF((p) => ({ ...p, line1: e.target.value, fromPin: false }))}
+                  aria-describedby={f.fromPin ? "bp-line1-pin" : undefined}
+                />
+                {f.fromPin && <p id="bp-line1-pin" className="text-sm text-forest">Filled from the pin. Add your house number.</p>}
               </Field>
               <Field id="bp-area" label="Area in Jorhat">
                 <select id="bp-area" className={field} value={f.area} onChange={(e) => pickArea(e.target.value)}>

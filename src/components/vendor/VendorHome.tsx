@@ -10,7 +10,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import {
-  HELP_PHONE, helpLink, mapsLink, monthStats, splitPickups, type PickupLite,
+  HELP_PHONE, helpLink, mapsLink, monthStats, pointOf, splitPickups, type PickupLite,
 } from "@/lib/vendor-home";
 import { homeStrings, type HomeStrings } from "@/lib/vendor-home-i18n";
 import type { Lang, Strings } from "@/lib/vendor-i18n";
@@ -47,7 +47,7 @@ async function load(): Promise<Data> {
     sb.from("vendor_service_areas").select("pincode, pincodes(area_name)").eq("vendor_id", uid),
     sb
       .from("pickups")
-      .select("id, code, status, vendor_id, pincode, requested_at, completed_at, total_weight_kg, customer_note, pickup_slots(slot_date, start_time), addresses(line1, landmark), pickup_photos(storage_path)")
+      .select("id, code, status, vendor_id, pincode, requested_at, completed_at, total_weight_kg, customer_note, pickup_slots(slot_date, start_time), addresses(line1, landmark, latitude, longitude), pickup_photos(storage_path)")
       // Own pickups, plus open ones in the vendor's area (RLS shows only those; their address stays hidden until accepted).
       .or(`vendor_id.eq.${uid},status.eq.requested`)
       .order("requested_at", { ascending: false })
@@ -70,12 +70,13 @@ async function load(): Promise<Data> {
     })),
     pickups: (picks.data ?? []).map((p) => {
       const slot = one<{ slot_date: string; start_time: string }>(p.pickup_slots);
-      const addr = one<{ line1: string; landmark: string | null }>(p.addresses);
+      const addr = one<{ line1: string; landmark: string | null; latitude: number | string | null; longitude: number | string | null }>(p.addresses);
       return {
         id: p.id, code: p.code, status: p.status, pincode: p.pincode, requested_at: p.requested_at,
         completed_at: p.completed_at, total_weight_kg: p.total_weight_kg, note: p.customer_note,
         slot_date: slot?.slot_date ?? null, start_time: slot?.start_time ?? null,
         address: addr ? [addr.line1, addr.landmark].filter(Boolean).join(", ") : null,
+        point: pointOf(addr),
         photos: sortPhotos(((p.pickup_photos as { storage_path: string }[] | null) ?? []).map((ph) => ph.storage_path)),
         mine: p.vendor_id === uid,
       };
@@ -216,7 +217,7 @@ export function VendorHome({ t, lang }: { t: Strings; lang: Lang }) {
                   </BigButton>
                 ))}
                 {p.address && (
-                  <BigButton href={mapsLink(p.address, p.pincode)} className="bg-navy text-white">
+                  <BigButton href={mapsLink(p.address, p.pincode, p.point)} className="bg-navy text-white">
                     <Navigation className="size-6" /> {h.directions}
                   </BigButton>
                 )}

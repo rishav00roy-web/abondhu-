@@ -15,6 +15,7 @@ export interface PickupLite {
   slot_date: string | null; // yyyy-mm-dd
   start_time: string | null; // hh:mm:ss
   address: string | null;
+  point: { lat: number; lng: number } | null; // the customer's map pin, when they set one
   note: string | null;
   photos: string[]; // storage paths of the customer's scrap photos: one per item, then one of everything
   mine: boolean; // false = an open pickup in the vendor's area, not taken yet
@@ -58,6 +59,14 @@ export function helpLink(name: string | null, code: string | null) {
   return `https://wa.me/${HELP_PHONE}?text=${encodeURIComponent(msg)}`;
 }
 
-/** Google Maps directions to a pickup address. */
-export const mapsLink = (address: string, pincode: string) =>
-  `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${address}, ${pincode}`)}`;
+/** Google Maps directions to a pickup: to the customer's map pin when there is one, else to the typed address. */
+export const mapsLink = (address: string, pincode: string, point?: { lat: number; lng: number } | null) =>
+  `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(point ? `${point.lat},${point.lng}` : `${address}, ${pincode}`)}`;
+
+/** A map pin from an address row (Postgres numeric may arrive as a string), or null. */
+export function pointOf(a: { latitude?: number | string | null; longitude?: number | string | null } | null | undefined) {
+  if (a?.latitude == null || a.longitude == null) return null;
+  const lat = Number(a.latitude);
+  const lng = Number(a.longitude);
+  return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
+}
