@@ -218,8 +218,9 @@ export function BookPickup() {
       );
       const photoFailed = results.includes(false);
       // Tell the dealers who cover this pincode. If this fails, admin sees the pickup waiting and calls one.
-      await postJson("/api/pickup/notify", { pickupId: pickup!.id }).catch(() => {});
-      setBooked({ code: pickup!.code, photoFailed, dealer: dealer?.name ?? null });
+      const told = await postJson("/api/pickup/notify", { pickupId: pickup!.id }).then(() => true, () => false);
+      // Name the dealer only when they were really told; either way they still get first pick on their home screen.
+      setBooked({ code: pickup!.code, photoFailed, dealer: told ? (dealer?.name ?? null) : null });
       setF((p) => ({ ...p, items: [emptyRow()], photo: null }));
       await load();
     });
