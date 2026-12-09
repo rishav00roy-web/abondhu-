@@ -55,6 +55,19 @@ jobs:
             cp app/build/outputs/apk/debug/app-debug.apk ../abondhu-test.apk
           fi
 
+      - name: Check the APK
+        run: |
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          APK=$(ls abondhu.apk abondhu-test.apk 2>/dev/null | head -1)
+          "$BT/aapt2" dump badging "$APK" | grep -E "^package:|^sdkVersion|^targetSdkVersion|^application-label:|^launchable-activity"
+          "$BT/aapt2" dump resources "$APK" | grep -A1 -E "string/(launch_url|asset_statements)"
+          "$BT/apksigner" verify --print-certs "$APK" | grep -E "Signer #1 certificate (DN|SHA-256)"
+          # A signed build must use the key the site vouches for, or the app would show Chrome's address bar.
+          if [ "$APK" = abondhu.apk ]; then
+            FP=$("$BT/apksigner" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//')
+            grep -q "$FP" "src/app/.well-known/assetlinks.json/route.ts" || { echo "::error::The APK's signing key $FP is not in src/app/.well-known/assetlinks.json/route.ts"; exit 1; }
+          fi
+
       - uses: actions/upload-artifact@v4
         with:
           name: abondhu-android-${{ github.run_number }}
