@@ -1,11 +1,11 @@
 // Run with `npm test` (Node's built-in test runner reads TypeScript directly).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { helpLink, monthStats, splitPickups, type PickupLite } from "./vendor-home.ts";
+import { helpLink, mapsLink, monthStats, pointOf, splitPickups, type PickupLite } from "./vendor-home.ts";
 
 const p = (id: string, status: PickupLite["status"], extra: Partial<PickupLite> = {}): PickupLite => ({
   id, code: `AB-${id}`, status, pincode: "785001", requested_at: "2026-11-01T10:00:00Z", completed_at: null,
-  total_weight_kg: null, slot_date: null, start_time: null, address: null, note: null, photos: [], mine: true, forYou: false, ...extra,
+  total_weight_kg: null, slot_date: null, start_time: null, address: null, point: null, note: null, photos: [], mine: true, forYou: false, ...extra,
 });
 
 test("splitPickups keeps active ones soonest first and finished ones newest first", () => {
@@ -62,4 +62,12 @@ test("helpLink names the vendor", () => {
   const url = helpLink("Ram Das", "AB-V-1001");
   assert.ok(url.startsWith("https://wa.me/919181330755?text="));
   assert.ok(decodeURIComponent(url).includes("Ram Das (AB-V-1001)"));
+});
+
+test("mapsLink goes to the map pin when there is one, and pointOf reads string numbers", () => {
+  assert.equal(mapsLink("KB Road", "785001"), "https://www.google.com/maps/dir/?api=1&destination=KB%20Road%2C%20785001");
+  assert.equal(mapsLink("KB Road", "785001", { lat: 26.75, lng: 94.2 }), "https://www.google.com/maps/dir/?api=1&destination=26.75%2C94.2");
+  assert.deepEqual(pointOf({ latitude: "26.750912", longitude: "94.203746" }), { lat: 26.750912, lng: 94.203746 });
+  assert.equal(pointOf({ latitude: null, longitude: null }), null);
+  assert.equal(pointOf(null), null);
 });

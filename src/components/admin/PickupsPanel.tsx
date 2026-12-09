@@ -4,7 +4,7 @@
 // Every dealer covering the pincode is told about a new pickup; the first to accept takes it.
 // Waiting pickups also list those dealers with a one-tap WhatsApp message (wa.me can't send by itself).
 // One still waiting after an hour is flagged so the team can call a dealer.
-import { Eye, MessageCircle, Phone, Truck } from "lucide-react";
+import { Eye, MapPin, MessageCircle, Phone, Truck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { alertText, FIRST_PICK_MINUTES, placeLabel, whatsappLink } from "@/lib/dealer-alert";
 import { SITE_URL } from "@/lib/site-data";
@@ -12,6 +12,7 @@ import { getSupabase } from "@/lib/supabase";
 import { Panel, Skeleton } from "./AdminHome";
 import { openPhoto } from "./open-photo";
 import { photoWhich, sortPhotos } from "@/lib/booking";
+import { mapsLink, pointOf } from "@/lib/vendor-home";
 
 interface Row {
   id: string;
@@ -21,7 +22,7 @@ interface Row {
   customer_note: string | null;
   requested_at: string;
   customer: { full_name: string | null; phone: string | null } | null;
-  address: { line1: string } | null;
+  address: { line1: string; latitude: number | string | null; longitude: number | string | null } | null;
   photos: { storage_path: string }[];
   place: { area_name: string | null } | null;
   preferred: { business_name: string | null } | null; // "same dealer as last time"
@@ -51,7 +52,7 @@ export function PickupsPanel({ version }: { version: number }) {
     if (!sb) return;
     Promise.all([
       sb.from("pickups")
-        .select("id, code, status, pincode, customer_note, requested_at, customer:profiles!pickups_customer_id_fkey(full_name, phone), address:addresses!pickups_address_id_fkey(line1), photos:pickup_photos(storage_path), place:pincodes(area_name), preferred_vendor_id, preferred:vendors!pickups_preferred_vendor_id_fkey(business_name)")
+        .select("id, code, status, pincode, customer_note, requested_at, customer:profiles!pickups_customer_id_fkey(full_name, phone), address:addresses!pickups_address_id_fkey(line1, latitude, longitude), photos:pickup_photos(storage_path), place:pincodes(area_name), preferred_vendor_id, preferred:vendors!pickups_preferred_vendor_id_fkey(business_name)")
         .in("status", OPEN)
         .order("requested_at", { ascending: false })
         .limit(50),
@@ -99,6 +100,11 @@ export function PickupsPanel({ version }: { version: number }) {
                 </a>
               )}
               <p className="text-muted">{p.address?.line1 ? `${p.address.line1}, ` : ""}{p.pincode}</p>
+              {pointOf(p.address) && (
+                <a href={mapsLink(p.address!.line1, p.pincode, pointOf(p.address))} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 justify-self-start text-sm text-forest underline">
+                  <MapPin className="size-3.5" aria-hidden /> Map pin
+                </a>
+              )}
               {p.customer_note && <p className="text-ink">{p.customer_note}</p>}
               {p.preferred_vendor_id && p.status === "requested" && (
                 <p className="text-xs font-semibold text-forest">Asked for the same dealer: {p.preferred?.business_name || "last dealer"} (first {FIRST_PICK_MINUTES} min)</p>

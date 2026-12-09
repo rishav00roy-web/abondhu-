@@ -23,7 +23,7 @@ export default function PrivacyPage() {
         <h2>What we collect</h2>
         <ul>
           <li><b>Login details:</b> your phone number or email address. If you log in with Google, we receive your name, email address and Google account ID from Google. We never see your Google password.</li>
-          <li><b>Pickup details:</b> your name, mobile number, pickup address, pincode, the kind of scrap, an optional photo of it, your chosen day and time, and any note you add.</li>
+          <li><b>Pickup details:</b> your name, mobile number, pickup address, pincode, the map spot if you set one (only the dealer who takes your pickup sees it), the kind of scrap, an optional photo of it, your chosen day and time, and any note you add.</li>
           <li><b>For dealers only:</b> shop or area, the pincodes they cover, photos and Aadhaar card photos for identity checks.</li>
           <li><b>Chat:</b> what you type into the Bondhu chat box is sent to write the answer. We don&apos;t keep it.</li>
         </ul>
@@ -45,7 +45,7 @@ export default function PrivacyPage() {
         <ul>
           <li>Dealers who cover your pincode see that a pickup is waiting, without your phone number or address. Only the dealer who accepts your pickup sees your name, phone number and address, and only for that pickup.</li>
           <li>A small Abondhu admin team, to run the service.</li>
-          <li>Services that run the site for us: Supabase (database and login, servers in Mumbai, India), Hostinger (website hosting and email), Google (only if you choose Google login) and Groq (AI that answers the chat box, only what you type there).</li>
+          <li>Services that run the site for us: Supabase (database and login, servers in Mumbai, India), Hostinger (website hosting and email), Google (only if you choose Google login), OpenStreetMap (the booking map: it gets the map spot you pick, to find the street name) and Groq (AI that answers the chat box, only what you type there).</li>
           <li>Government authorities, only when the law requires it.</li>
         </ul>
       </section>
