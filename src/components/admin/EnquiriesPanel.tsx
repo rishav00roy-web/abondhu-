@@ -10,15 +10,15 @@ import { Panel, Skeleton } from "./AdminHome";
 
 interface Row {
   id: string;
-  kind: "business" | "society";
+  kind: "business" | "society" | "contact";
   name: string;
   phone: string;
-  org_name: string;
+  org_name: string | null;
   org_type: string | null;
   homes: number | null;
-  pincode: string;
+  pincode: string | null;
   address: string | null;
-  frequency: string;
+  frequency: string | null;
   preferred_day: string | null;
   note: string | null;
   created_at: string;
@@ -54,30 +54,30 @@ export function EnquiriesPanel({ version }: { version: number }) {
   }
 
   return (
-    <Panel title={rows && rows.length ? `Business and society requests · ${rows.length}` : "Business and society requests"} icon={Building2}>
+    <Panel title={rows && rows.length ? `Requests and messages · ${rows.length}` : "Requests and messages"} icon={Building2}>
       {error ? (
         <p className="text-sm text-danger">{error}</p>
       ) : rows === null ? (
         <Skeleton rows={2} />
       ) : rows.length === 0 ? (
-        <p className="text-sm text-muted">No new requests. Forms from the Businesses and Societies pages show here.</p>
+        <p className="text-sm text-muted">No new requests. Forms from the Businesses, Societies and Contact pages show here.</p>
       ) : (
         <ul className="grid gap-3">
           {rows.map((e) => (
             <li key={e.id} className="grid gap-1 rounded-lg border border-line p-3 text-sm">
               <div className="flex items-center justify-between gap-2">
-                <span className="rounded-full bg-forest/10 px-2 py-0.5 text-xs font-bold text-forest">{e.kind === "society" ? "Society" : e.org_type ?? "Business"}</span>
+                <span className="rounded-full bg-forest/10 px-2 py-0.5 text-xs font-bold text-forest">{e.kind === "contact" ? "Message" : e.kind === "society" ? "Society" : e.org_type ?? "Business"}</span>
                 <span className="text-xs text-muted">
                   {new Date(e.created_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
                 </span>
               </div>
-              <p className="font-semibold text-ink">{e.org_name}{e.homes ? ` · about ${e.homes} homes` : ""}</p>
+              {e.org_name && <p className="font-semibold text-ink">{e.org_name}{e.homes ? ` · about ${e.homes} homes` : ""}</p>}
               <p className="text-ink">{e.name}</p>
               <a href={`tel:${e.phone}`} className="inline-flex items-center gap-1.5 justify-self-start font-mono text-forest underline">
                 <Phone className="size-3.5" aria-hidden /> {e.phone}
               </a>
-              <p className="text-muted">{e.address ? `${e.address}, ` : ""}{e.pincode}</p>
-              <p className="font-semibold text-navy">{scheduleLabel(e)}</p>
+              {e.pincode && <p className="text-muted">{e.address ? `${e.address}, ` : ""}{e.pincode}</p>}
+              {e.frequency && <p className="font-semibold text-navy">{scheduleLabel(e)}</p>}
               {e.note && <p className="text-ink">{e.note}</p>}
               <button
                 type="button"

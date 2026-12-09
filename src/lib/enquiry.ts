@@ -1,7 +1,7 @@
 // Bulk and regular pickup requests from businesses and housing societies (/business, /societies).
 // Plain functions with no imports, so they run on the server, in the browser and in `npm test`.
 
-export type EnquiryKind = "business" | "society";
+export type EnquiryKind = "business" | "society" | "contact";
 
 export const FREQUENCIES = [
   ["once", "Just once"],
@@ -21,12 +21,12 @@ export interface Enquiry {
   kind: EnquiryKind;
   name: string;
   phone: string;
-  org_name: string;
+  org_name: string | null;
   org_type: string | null;
   homes: number | null;
-  pincode: string;
+  pincode: string | null;
   address: string | null;
-  frequency: Frequency;
+  frequency: Frequency | null;
   preferred_day: string | null;
   note: string | null;
 }
@@ -42,12 +42,20 @@ const text = (v: unknown, max: number): string | null => {
  * The database checks the same limits again (migration 20261209120000_enquiries.sql).
  */
 export function checkEnquiry(raw: Record<string, unknown>): { ok: true; value: Enquiry } | { ok: false; field: string } {
-  const kind = raw.kind === "business" || raw.kind === "society" ? raw.kind : null;
+  const kind = raw.kind === "business" || raw.kind === "society" || raw.kind === "contact" ? raw.kind : null;
   if (!kind) return { ok: false, field: "kind" };
   const name = text(raw.name, 100);
   if (!name) return { ok: false, field: "name" };
   const digits = String(raw.phone ?? "").replace(/\D/g, "").replace(/^(91|0)(?=\d{10}$)/, "");
   if (!/^[6-9]\d{9}$/.test(digits)) return { ok: false, field: "phone" };
+  if (kind === "contact") {
+    const note = text(raw.note, 500);
+    if (!note) return { ok: false, field: "note" };
+    return {
+      ok: true,
+      value: { kind, name, phone: "+91" + digits, org_name: null, org_type: null, homes: null, pincode: null, address: null, frequency: null, preferred_day: null, note },
+    };
+  }
   const org_name = text(raw.org_name, 120);
   if (!org_name) return { ok: false, field: "org_name" };
   const pincode = String(raw.pincode ?? "").trim();
@@ -78,18 +86,24 @@ export function checkEnquiry(raw: Record<string, unknown>): { ok: true; value: E
 export const frequencyLabel = (f: string) => FREQUENCIES.find(([k]) => k === f)?.[1] ?? f;
 
 /** "Every week, on Saturday" or "Just once". */
-export const scheduleLabel = (e: { frequency: string; preferred_day: string | null }) =>
-  frequencyLabel(e.frequency) + (e.preferred_day ? `, on ${e.preferred_day}` : "");
+export const scheduleLabel = (e: { frequency: string | null; preferred_day: string | null }) =>
+  e.frequency ? frequencyLabel(e.frequency) + (e.preferred_day ? `, on ${e.preferred_day}` : "") : "";
 
 /** The email the team gets for a new request. */
 export function enquiryEmail(e: Enquiry, siteUrl: string): { subject: string; text: string } {
+  if (e.kind === "contact") {
+    return {
+      subject: `New message from ${e.name}`,
+      text: [`From: ${e.name}, ${e.phone}`, "", e.note ?? "", "", `See it on ${siteUrl}/admin`].join("\n"),
+    };
+  }
   const who = e.kind === "society" ? "Society" : "Business";
   return {
     subject: `New ${who.toLowerCase()} pickup request: ${e.org_name}`,
     text: [
       `${who}: ${e.org_name}${e.org_type ? ` (${e.org_type})` : ""}${e.homes ? `, about ${e.homes} homes` : ""}`,
       `Contact: ${e.name}, ${e.phone}`,
-      `Where: ${e.address ? e.address + ", " : ""}${e.pincode}`,
+      `Where: ${e.address ? e.address + ", " : ""}${e.pincode ?? ""}`,
       `Pickups: ${scheduleLabel(e)}`,
       e.note ? `Note: ${e.note}` : "",
       "",
