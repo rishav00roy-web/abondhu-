@@ -5,7 +5,7 @@
 const ANDROID_APP = {
   namespace: "android_app",
   package_name: "com.abondhu.app",
-  sha256_cert_fingerprints: ["00:09:C3:ED:39:8E:4B:B4:90:B2:E6:C3:19:49:8D:E2:5D:0A:9E:FC:29:BD:5B:D5:7C:39:2A:7B:A8:EE:32:EC"],
+  sha256_cert_fingerprints: ["0D:A2:78:DE:3F:3B:32:C4:E7:2D:D8:B5:91:89:1E:46:8D:66:57:53:1D:00:16:8E:04:25:B1:10:0B:CC:B9:80"],
 };
 
 export const dynamic = "force-static";
