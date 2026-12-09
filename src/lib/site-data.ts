@@ -75,7 +75,11 @@ export const WHATSAPP_URL = "https://wa.me/919181330755";
 /** Pickup and working hours, shown in the FAQ, the booking section and the footer. Change them here only. */
 export const HOURS = "Monday to Saturday, 9 AM to 6 PM";
 
-/** Customer questions, shown in the FAQ section and sent to Google as FAQPage data. */
+/**
+ * Customer questions, shown in the FAQ section and sent to Google as FAQPage data.
+ * The first FAQ_SHOWN are always visible; the rest sit behind "More questions".
+ */
+export const FAQ_SHOWN = 5;
 export const FAQS: { q: string; a: string }[] = [
   {
     q: "Does Abondhu buy my scrap?",
@@ -83,39 +87,23 @@ export const FAQS: { q: string; a: string }[] = [
   },
   {
     q: "What scrap do dealers buy?",
-    a: "Newspaper, books and copies, cardboard, iron, steel and cans, plastic bottles and hard plastic, old phones and laptops (working or not), and big appliances such as fridges, ACs and washing machines. If you are not sure about something, send us a photo on WhatsApp.",
+    a: "Newspaper, books and copies, cardboard, iron, steel and cans, plastic bottles and hard plastic, old phones and laptops (working or not), and big appliances such as fridges, ACs and washing machines. Not glass, wet or food waste, medical waste, or anything hazardous such as paint, leaking batteries or gas cylinders. Not sure? Send us a photo on WhatsApp.",
   },
   {
     q: "How do I book a pickup, and is it free?",
-    a: "Book on this site or send us a WhatsApp message on +91 91813 30755 with your address and what you have. Pickup is free, and there is no charge for coming to your door.",
+    a: "Book on this site or send us a WhatsApp message on +91 91813 30755 with your address and what you have. Pickup is free and there is no minimum quantity. To change or cancel, just WhatsApp us.",
   },
   {
-    q: "How is the price decided?",
-    a: "Each kind of scrap has a rate per kilo, or per piece for appliances and electronics. Rates move with the market and vary by city, so the dealer tells you the rate before weighing, and you only sell if you agree.",
-  },
-  {
-    q: "How do I know the weight is right?",
-    a: "Every dealer carries a digital scale with a display you can read yourself. Each kind of scrap is weighed separately in front of you, and every reading goes on your receipt.",
+    q: "How are the price and weight decided?",
+    a: "Each kind of scrap has a rate per kilo, or per piece for appliances and electronics. Rates move with the market and vary by city, so the dealer tells you the rate before weighing, and you only sell if you agree. Each kind is weighed separately on a digital scale you can read yourself, and every reading goes on your receipt.",
   },
   {
     q: "How and when do I get paid?",
     a: "On the spot, by the dealer, before they leave, in cash or by UPI, whichever you prefer.",
   },
   {
-    q: "Is there a minimum quantity?",
-    a: "No, there is no minimum for now. Book a pickup for whatever you have, big or small.",
-  },
-  {
     q: "Which areas do you cover, and when?",
     a: `Abondhu is for all of India, and opens city by city as dealers join. Pickups are open in Jorhat now, including Gar-Ali, AT Road, Tarajan, Cinnamara, Rowriah, Na-Ali and nearby areas, ${HOURS}, usually the same or next day. Elsewhere? WhatsApp us and we will tell you when your area opens.`,
-  },
-  {
-    q: "Can I change or cancel my pickup?",
-    a: "Yes. Send us a WhatsApp message on +91 91813 30755 and we will move it to another time or cancel it.",
-  },
-  {
-    q: "What don't you take?",
-    a: "Glass, wet or food waste, medical waste, and anything hazardous such as paint, leaking batteries or gas cylinders.",
   },
   {
     q: "Where does my scrap go?",
