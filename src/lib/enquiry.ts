@@ -1,0 +1,99 @@
+// Bulk and regular pickup requests from businesses and housing societies (/business, /societies).
+// Plain functions with no imports, so they run on the server, in the browser and in `npm test`.
+
+export type EnquiryKind = "business" | "society";
+
+export const FREQUENCIES = [
+  ["once", "Just once"],
+  ["weekly", "Every week"],
+  ["fortnightly", "Every 2 weeks"],
+  ["monthly", "Every month"],
+] as const;
+export type Frequency = (typeof FREQUENCIES)[number][0];
+
+/** Pickup days, the same as the working hours (no Sundays). */
+export const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
+
+export const BUSINESS_TYPES = ["Shop", "Office", "Hotel or restaurant", "School or college", "Tea estate", "Factory or warehouse", "Other"] as const;
+
+/** A checked request, ready to save. Phone is +91 and 10 digits. */
+export interface Enquiry {
+  kind: EnquiryKind;
+  name: string;
+  phone: string;
+  org_name: string;
+  org_type: string | null;
+  homes: number | null;
+  pincode: string;
+  address: string | null;
+  frequency: Frequency;
+  preferred_day: string | null;
+  note: string | null;
+}
+
+/** Trims, squeezes spaces and cuts to max letters; empty becomes null. */
+const text = (v: unknown, max: number): string | null => {
+  const s = typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
+  return s || null;
+};
+
+/**
+ * Checks what the form sent. Returns the request, or the name of the first field to fix.
+ * The database checks the same limits again (migration 20261209120000_enquiries.sql).
+ */
+export function checkEnquiry(raw: Record<string, unknown>): { ok: true; value: Enquiry } | { ok: false; field: string } {
+  const kind = raw.kind === "business" || raw.kind === "society" ? raw.kind : null;
+  if (!kind) return { ok: false, field: "kind" };
+  const name = text(raw.name, 100);
+  if (!name) return { ok: false, field: "name" };
+  const digits = String(raw.phone ?? "").replace(/\D/g, "").replace(/^(91|0)(?=\d{10}$)/, "");
+  if (!/^[6-9]\d{9}$/.test(digits)) return { ok: false, field: "phone" };
+  const org_name = text(raw.org_name, 120);
+  if (!org_name) return { ok: false, field: "org_name" };
+  const pincode = String(raw.pincode ?? "").trim();
+  if (!/^[1-9]\d{5}$/.test(pincode)) return { ok: false, field: "pincode" };
+  const frequency = FREQUENCIES.find(([f]) => f === raw.frequency)?.[0];
+  if (!frequency) return { ok: false, field: "frequency" };
+
+  const org_type = kind === "business" ? (BUSINESS_TYPES as readonly string[]).find((t) => t === raw.org_type) ?? null : null;
+  let homes: number | null = null;
+  if (kind === "society" && raw.homes !== undefined && raw.homes !== "") {
+    homes = Number(raw.homes);
+    if (!Number.isInteger(homes) || homes < 1 || homes > 100000) return { ok: false, field: "homes" };
+  }
+  const day = (WEEKDAYS as readonly string[]).find((d) => d === raw.preferred_day) ?? null;
+
+  return {
+    ok: true,
+    value: {
+      kind, name, phone: "+91" + digits, org_name, org_type, homes, pincode,
+      address: text(raw.address, 300),
+      frequency,
+      preferred_day: frequency === "once" ? null : day,
+      note: text(raw.note, 500),
+    },
+  };
+}
+
+export const frequencyLabel = (f: string) => FREQUENCIES.find(([k]) => k === f)?.[1] ?? f;
+
+/** "Every week, on Saturday" or "Just once". */
+export const scheduleLabel = (e: { frequency: string; preferred_day: string | null }) =>
+  frequencyLabel(e.frequency) + (e.preferred_day ? `, on ${e.preferred_day}` : "");
+
+/** The email the team gets for a new request. */
+export function enquiryEmail(e: Enquiry, siteUrl: string): { subject: string; text: string } {
+  const who = e.kind === "society" ? "Society" : "Business";
+  return {
+    subject: `New ${who.toLowerCase()} pickup request: ${e.org_name}`,
+    text: [
+      `${who}: ${e.org_name}${e.org_type ? ` (${e.org_type})` : ""}${e.homes ? `, about ${e.homes} homes` : ""}`,
+      `Contact: ${e.name}, ${e.phone}`,
+      `Where: ${e.address ? e.address + ", " : ""}${e.pincode}`,
+      `Pickups: ${scheduleLabel(e)}`,
+      e.note ? `Note: ${e.note}` : "",
+      "",
+      `See it on ${siteUrl}/admin`,
+    ].filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n"),
+  };
+}

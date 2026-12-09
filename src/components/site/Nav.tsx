@@ -10,11 +10,15 @@ import { SPRING_FAST } from "./motion";
 import { Brand } from "./ui";
 import { VendorLink } from "./VendorLink";
 
+// The third value hides a link on the desktop bar (or on narrower ones), so the bar stays on one line even with the
+// Install app button showing. The phone menu and the footer show them all.
 const LINKS = [
-  ["/#how", "How it works"],
-  ["/#rates", "Rates"],
-  ["/#faq", "Questions"],
-  ["/waste-guide", "Waste guide"],
+  ["/#how", "How it works", "hidden xl:inline"],
+  ["/#rates", "Rates", "hidden"],
+  ["/business", "Businesses", ""],
+  ["/societies", "Societies", ""],
+  ["/#faq", "Questions", "hidden"],
+  ["/waste-guide", "Waste guide", ""],
 ] as const;
 
 const bookBtn =
@@ -55,13 +59,13 @@ export function Nav({ vendorPage = false }: { vendorPage?: boolean }) {
         <Link href="/" aria-label="Abondhu home" className="mr-auto">
           <Brand />
         </Link>
-        <nav aria-label="Main" className="hidden gap-7 text-sm font-medium lg:flex">
-          {LINKS.map(([href, label]) => (
-            <Link key={href} href={href} className="draw pb-1 text-navy/80 hover:text-navy">
+        <nav aria-label="Main" className="hidden gap-6 text-sm font-medium lg:flex xl:gap-7">
+          {LINKS.map(([href, label, wide]) => (
+            <Link key={href} href={href} className={`draw whitespace-nowrap pb-1 text-navy/80 hover:text-navy ${wide}`}>
               {label}
             </Link>
           ))}
-          <VendorLink aria-current={vendorPage ? "page" : undefined} className={`draw pb-1 text-forest ${vendorPage ? "bg-[length:100%_1px]" : ""}`} />
+          <VendorLink aria-current={vendorPage ? "page" : undefined} className={`draw whitespace-nowrap pb-1 text-forest ${vendorPage ? "bg-[length:100%_1px]" : ""}`} />
         </nav>
         <InstallApp text={<span className="hidden min-[380px]:inline">Install<span className="hidden sm:inline"> app</span></span>} className="flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-navy/15 px-3 text-[11px] font-bold uppercase tracking-[0.12em] text-navy sm:px-4 sm:tracking-[0.15em] transition-colors duration-200 hover:border-navy active:scale-[0.97]" />
         <Link href="/account" className={`${bookBtn} hidden sm:inline-flex`}>

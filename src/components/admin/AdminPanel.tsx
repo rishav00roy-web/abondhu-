@@ -7,6 +7,7 @@ import { getSupabase, postJson } from "@/lib/supabase";
 import { openPhoto } from "./open-photo";
 import { useAction } from "@/lib/use-action";
 import { isValid, type VendorStatus } from "@/lib/vendor";
+import { EnquiriesPanel } from "./EnquiriesPanel";
 import { PickupsPanel } from "./PickupsPanel";
 import { StaffReview } from "./StaffReview";
 import { ActivityPanel, AreaPanel, EmptyList, ReviewNudge, StatCards, useOverview, type Tab } from "./AdminHome";
@@ -198,6 +199,7 @@ export function AdminPanel() {
             </div>
             <aside className="grid gap-6">
               <PickupsPanel version={version} />
+              <EnquiriesPanel version={version} />
               <AreaPanel areas={overview.data?.areas ?? null} />
               <ActivityPanel activity={overview.data?.activity ?? null} />
             </aside>
