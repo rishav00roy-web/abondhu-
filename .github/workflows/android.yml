@@ -126,8 +126,8 @@ jobs:
           script: |
             adb install -r $(ls abondhu.apk abondhu-test.apk 2>/dev/null | head -1)
             adb shell pm list packages | grep -iE "chrome|webview|browser" || true
-            adb logcat -c
-            adb shell monkey -p com.abondhu.app -c android.intent.category.LAUNCHER 1
-            sleep 30
-            adb shell dumpsys activity activities | grep -E "ResumedActivity" || true
-            adb logcat -d -v brief | grep -iE "AndroidRuntime|FATAL|abondhu|browserhelper|TwaLauncher|LauncherActivity|ActivityTaskManager: START|ActivityManager: START|Process: " | tail -60 || true
+            adb logcat -c || true
+            adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n com.abondhu.app/com.google.androidbrowserhelper.trusted.LauncherActivity || true
+            sleep 20
+            adb shell dumpsys activity activities | grep -E "ResumedActivity|\* Hist" || true
+            adb logcat -d -v brief | grep -vi "slow operation" | grep -iE "AndroidRuntime|FATAL|abondhu|browserhelper|TwaLauncher|LauncherActivity|CustomTab|ActivityTaskManager|ActivityManager: (START|Displayed|Killing|Force)|chrome" | head -120 || true
