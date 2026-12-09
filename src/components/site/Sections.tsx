@@ -4,9 +4,9 @@ import Link from "next/link";
 import { VendorLink } from "./VendorLink";
 import { AnimatePresence, motion } from "framer-motion";
 import { useReducedSafe } from "@/lib/use-reduced";
-import { ArrowRight, HandCoins, IndianRupee, Plus, Recycle, Scale, ShieldCheck, Truck, type LucideIcon } from "lucide-react";
+import { ArrowRight, ChevronDown, HandCoins, IndianRupee, Plus, Recycle, Scale, ShieldCheck, Truck, type LucideIcon } from "lucide-react";
 import { useState } from "react";
-import { CONTACT_EMAIL, FAQS, HOURS, PHONE, PHONE_E164, WHATSAPP_URL } from "@/lib/site-data";
+import { CONTACT_EMAIL, FAQ_SHOWN, FAQS, HOURS, PHONE, PHONE_E164, WHATSAPP_URL } from "@/lib/site-data";
 import { cn, EASE_OUT } from "@/lib/utils";
 import { TornEdge } from "./TornEdge";
 import { Reveal, SPRING, SPRING_FAST, Stagger, StaggerItem } from "./motion";
@@ -115,8 +115,11 @@ const FAQ_JSON_LD = JSON.stringify({
 export function Faq() {
   const reduce = useReducedSafe();
   const [open, setOpen] = useState<number | null>(0);
+  const [all, setAll] = useState(false);
+  const shown = all ? FAQS : FAQS.slice(0, FAQ_SHOWN);
+  const more = FAQS.length - FAQ_SHOWN;
   return (
-    <section id="faq" className="relative scroll-mt-20 bg-white py-20 md:py-32">
+    <section id="faq" className="relative scroll-mt-20 bg-white py-16 md:py-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: FAQ_JSON_LD }} />
       <TornEdge className="text-white" />
       <Container className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr]">
@@ -128,18 +131,19 @@ export function Faq() {
             <a href={`mailto:${CONTACT_EMAIL}`} className="font-medium text-ink underline-offset-4 hover:underline">{CONTACT_EMAIL}</a>, {HOURS}.
           </p>
         </Reveal>
+        <div>
         <div className="divide-y divide-navy/10 border-y border-navy/10">
-          {FAQS.map((f, i) => {
+          {shown.map((f, i) => {
             const isOpen = open === i;
             return (
-              <div key={f.q} className="py-4 sm:py-6">
+              <div key={f.q} className="py-2 sm:py-3">
                 <h3>
                   <button
                     type="button"
                     aria-expanded={isOpen}
                     aria-controls={`faq-${i}`}
                     onClick={() => setOpen(isOpen ? null : i)}
-                    className="flex min-h-11 w-full items-center justify-between gap-6 text-left font-serif text-lg text-navy sm:text-xl"
+                    className="flex min-h-11 w-full items-center justify-between gap-6 text-left font-serif text-[17px] text-navy sm:text-lg"
                   >
                     {f.q}
                     <motion.span className="shrink-0" animate={{ rotate: isOpen ? 45 : 0 }} transition={reduce ? { duration: 0 } : SPRING_FAST}>
@@ -156,13 +160,25 @@ export function Faq() {
                       exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0, transition: { ...SPRING_FAST, opacity: { duration: 0.1 } } }}
                       className="overflow-hidden"
                     >
-                      <p className="max-w-[62ch] pt-3 font-light leading-relaxed text-muted">{f.a}</p>
+                      <p className="max-w-[62ch] pb-2 font-light leading-relaxed text-muted">{f.a}</p>
                     </motion.div>
                   )}
                 </AnimatePresence>
               </div>
             );
           })}
+        </div>
+        {more > 0 && (
+          <button
+            type="button"
+            aria-expanded={all}
+            onClick={() => setAll(!all)}
+            className="mt-3 inline-flex min-h-11 items-center gap-1.5 font-medium text-forest underline-offset-4 hover:underline"
+          >
+            {all ? "Fewer questions" : `More questions (${more})`}
+            <ChevronDown className={cn("size-4 transition-transform duration-200", all && "rotate-180")} aria-hidden />
+          </button>
+        )}
         </div>
       </Container>
     </section>
