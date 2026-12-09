@@ -62,6 +62,7 @@ test("weightParts switches to tonnes at 1,000 kg", () => {
   assert.deepEqual(weightParts(2.5), { value: 2.5, unit: "kg", decimals: 1 });
   assert.deepEqual(weightParts(2500), { value: 2.5, unit: "tonnes", decimals: 1 });
   assert.deepEqual(weightParts(1000), { value: 1, unit: "tonne", decimals: 1 });
+  assert.deepEqual(weightParts(90000), { value: 90, unit: "tonnes", decimals: 0 });
 });
 
 test("roundEstimate keeps two significant figures from 100 up", () => {

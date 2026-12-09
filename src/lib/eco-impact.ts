@@ -85,9 +85,9 @@ export function monthStartIST(now = new Date()): Date {
   return new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), 1) - 330 * 60_000);
 }
 
-/** A weight in plain words: kg below one tonne, tonnes (one decimal) from there. */
+/** A weight in plain words: kg below one tonne, tonnes from there (one decimal below 10). */
 export function weightParts(kg: number): { value: number; unit: string; decimals: number } {
-  if (kg >= 1000) return { value: kg / 1000, unit: kg >= 1050 ? "tonnes" : "tonne", decimals: 1 };
+  if (kg >= 1000) return { value: kg / 1000, unit: kg >= 1050 ? "tonnes" : "tonne", decimals: kg < 9950 ? 1 : 0 };
   return { value: kg, unit: "kg", decimals: kg < 10 && kg % 1 !== 0 ? 1 : 0 };
 }
 

@@ -19,7 +19,7 @@ const fmt = (n: number, decimals: number) =>
 const places = (n: number) => (n > 0 && n < 10 ? 1 : 0);
 
 /** A number that counts up from 0 the first time it scrolls into view, and glides when the period changes. */
-function CountUp({ value, decimals }: { value: number; decimals: number }) {
+function CountUp({ value, decimals, prefix = "" }: { value: number; decimals: number; prefix?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const seen = useInView(ref, { once: true, margin: "0px 0px -10% 0px" });
   const reduce = useReducedSafe();
@@ -30,11 +30,11 @@ function CountUp({ value, decimals }: { value: number; decimals: number }) {
     if (!el) return;
     if (reduce) {
       shown.current = value;
-      el.textContent = fmt(value, decimals);
+      el.textContent = prefix + fmt(value, decimals);
       return;
     }
     if (!seen) {
-      el.textContent = fmt(0, decimals); // the card is still below the fold: start from zero
+      el.textContent = prefix + fmt(0, decimals); // the card is still below the fold: start from zero
       return;
     }
     const controls = animate(shown.current, value, {
@@ -42,14 +42,22 @@ function CountUp({ value, decimals }: { value: number; decimals: number }) {
       ease: EASE_OUT,
       onUpdate: (v) => {
         shown.current = v;
-        el.textContent = fmt(v, decimals);
+        el.textContent = prefix + fmt(v, decimals);
       },
     });
     return () => controls.stop();
-  }, [value, decimals, seen, reduce]);
+  }, [value, decimals, prefix, seen, reduce]);
 
   // The server writes the real number, so it reads right without JavaScript and for search engines.
-  return <span ref={ref}>{fmt(value, decimals)}</span>;
+  // The hidden copy keeps the final width, so nothing moves or wraps while the digits count up.
+  const final = fmt(value, decimals);
+  return (
+    <span className="inline-grid">
+      <span className="invisible col-start-1 row-start-1" aria-hidden>{prefix + final}</span>
+      <span ref={ref} className="col-start-1 row-start-1 text-center" aria-hidden>{prefix + final}</span>
+      <span className="sr-only">{prefix ? `about ${final}` : final}</span>
+    </span>
+  );
 }
 
 type Tile = { icon: string; value: number; decimals: number; unit?: string; label: string; estimate: boolean };
@@ -63,11 +71,13 @@ function tiles(t: Impact): Tile[] {
     { icon: "bin", value: w.value, decimals: w.decimals, unit: w.unit, label: "of scrap recycled", estimate: false },
     { icon: "tree", value: trees, decimals: places(trees), label: trees >= 0.95 && trees < 1.05 ? "tree saved" : "trees saved", estimate: true },
     { icon: "drop", value: litres, decimals: places(litres), unit: "litres", label: "of water saved", estimate: true },
-    { icon: "cloud", value: c.decimals ? c.value : roundEstimate(c.value), decimals: places(c.value), unit: c.unit, label: "of CO₂ avoided", estimate: true },
+    { icon: "cloud", value: roundEstimate(c.value), decimals: c.decimals, unit: c.unit, label: "of CO₂ avoided", estimate: true },
   ];
 }
 
 const ALT: Record<string, string> = { bin: "Recycling bin", tree: "Tree", drop: "Water drop", cloud: "CO2 cloud" };
+/** Real pixel sizes of public/eco/*.webp, so the browser saves the right space before they load. */
+const SIZE: Record<string, [number, number]> = { bin: [134, 192], tree: [188, 190], drop: [181, 174], cloud: [195, 151] };
 
 type Period = "month" | "all";
 
@@ -87,7 +97,7 @@ export function EcoImpact({ data }: { data: { month: Impact; all: Impact } | nul
           <div className="rounded-2xl border border-gold/50 bg-[#FAF7EE] p-6 shadow-soft sm:p-8 md:p-10">
             <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
               <div className="flex items-start gap-4">
-                <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#E8F1EE] text-forest" aria-hidden>
+                <span className="hidden size-11 shrink-0 place-items-center rounded-full bg-[#E8F1EE] text-forest min-[375px]:grid" aria-hidden>
                   <Leaf className="size-5" strokeWidth={1.75} />
                 </span>
                 <div className="grid gap-1">
@@ -117,27 +127,19 @@ export function EcoImpact({ data }: { data: { month: Impact; all: Impact } | nul
                   as="li"
                   key={x.icon}
                   className={cn(
-                    "grid content-start justify-items-center gap-3 rounded-xl bg-white px-3 py-5 text-center shadow-[0_1px_2px_rgb(10_37_64/0.06)] lg:rounded-none lg:bg-transparent lg:px-4 lg:py-1 lg:shadow-none",
+                    "grid content-start justify-items-center gap-3 rounded-xl bg-white px-2 py-5 text-center min-[375px]:px-3 shadow-[0_1px_2px_rgb(10_37_64/0.06)] lg:rounded-none lg:bg-transparent lg:px-4 lg:py-1 lg:shadow-none",
                     i > 0 && "lg:border-l lg:border-navy/10",
                   )}
                 >
                   <span className="grid size-20 place-items-center rounded-full bg-[#E8F1EE]/70 sm:size-24">
-                    <Image src={`/eco/${x.icon}.webp`} alt={ALT[x.icon]} width={200} height={200} className="h-14 w-auto sm:h-16" />
+                    <Image src={`/eco/${x.icon}.webp`} alt={ALT[x.icon]} width={SIZE[x.icon][0]} height={SIZE[x.icon][1]} className="h-14 w-auto sm:h-16" />
                   </span>
                   <span className="grid gap-1">
-                    <span className="flex flex-wrap items-baseline justify-center gap-x-1.5 font-serif text-[26px] font-bold leading-tight text-forest [font-variant-numeric:lining-nums_tabular-nums] sm:text-[32px]">
+                    <span className="flex flex-wrap items-baseline justify-center gap-x-1.5 font-serif text-[22px] font-bold leading-tight text-forest [font-variant-numeric:lining-nums_tabular-nums] min-[375px]:text-[26px] sm:text-[32px]">
                       {empty ? (
                         <span className="text-navy/30">0</span>
                       ) : (
-                        <span>
-                          {x.estimate && (
-                            <>
-                              <span aria-hidden>~</span>
-                              <span className="sr-only">about </span>
-                            </>
-                          )}
-                          <CountUp value={x.value} decimals={x.decimals} />
-                        </span>
+                        <CountUp value={x.value} decimals={x.decimals} prefix={x.estimate ? "~" : ""} />
                       )}
                       {x.unit && <span className={cn("text-[0.62em] font-semibold", empty && "text-navy/30")}>{x.unit}</span>}
                     </span>
