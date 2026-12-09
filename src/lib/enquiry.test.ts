@@ -64,3 +64,16 @@ test("the lists match the database checks", () => {
   for (const d of WEEKDAYS) assert.ok(sql.includes(`'${d}'`), d);
   assert.ok(BUSINESS_TYPES.every((t) => t.length <= 60));
 });
+
+test("contact messages need name, phone and a message only", () => {
+  assert.deepEqual(checkEnquiry({ kind: "contact", name: "Rina", phone: "9864012345", note: " " }), { ok: false, field: "note" });
+  const r = checkEnquiry({ kind: "contact", name: "Rina", phone: "9864012345", note: "When do you come to Tarajan?", org_name: "x", pincode: "785001" });
+  assert.ok(r.ok);
+  assert.equal(r.value.org_name, null);
+  assert.equal(r.value.pincode, null);
+  assert.equal(r.value.frequency, null);
+  const mail = enquiryEmail(r.value, "https://abondhu.com");
+  assert.equal(mail.subject, "New message from Rina");
+  assert.match(mail.text, /When do you come to Tarajan\?/);
+  assert.equal(scheduleLabel(r.value), "");
+});
