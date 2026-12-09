@@ -56,6 +56,7 @@ jobs:
           fi
 
       - name: Check the APK
+        id: check
         run: |
           BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
           APK=$(ls abondhu.apk abondhu-test.apk 2>/dev/null | head -1)
@@ -66,7 +67,11 @@ jobs:
           if [ "$APK" = abondhu.apk ]; then
             FP=$("$BT/apksigner" verify --print-certs "$APK" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1 | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//')
             [ -n "$FP" ] || { echo "::error::Could not read the APK's signing key"; exit 1; }
-            grep -q "$FP" "src/app/.well-known/assetlinks.json/route.ts" || { echo "::error::The APK's signing key $FP is not in src/app/.well-known/assetlinks.json/route.ts"; exit 1; }
+            if grep -q "$FP" "src/app/.well-known/assetlinks.json/route.ts"; then
+              echo "key_ok=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "::error::The APK's signing key $FP is not in src/app/.well-known/assetlinks.json/route.ts, so it won't be published."
+            fi
           fi
 
       - uses: actions/upload-artifact@v4
@@ -79,7 +84,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish the APK (GitHub release)
-        if: github.ref == 'refs/heads/main' && steps.key.outputs.signed == 'true'
+        if: github.ref == 'refs/heads/main' && steps.key.outputs.signed == 'true' && steps.check.outputs.key_ok == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -88,9 +93,14 @@ jobs:
             --title "Abondhu Android app 1.0.${{ github.run_number }}" \
             --notes "Download abondhu.apk on an Android phone, open it and allow installing from this source. The app opens https://abondhu.com full screen, so site updates show up in it straight away."
 
+      - name: Signed with the site's key?
+        if: steps.key.outputs.signed == 'true' && steps.check.outputs.key_ok != 'true'
+        run: exit 1
+
   # Installs the APK on Android emulators, opens it, and prints what happened (crashes, the screen on top).
   launch-test:
     needs: build
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
