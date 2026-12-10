@@ -23,6 +23,7 @@ interface Row {
   frequency: string | null;
   preferred_day: string | null;
   note: string | null;
+  photo_path: string | null;
   created_at: string;
 }
 
@@ -30,18 +31,25 @@ export function EnquiriesPanel({ version }: { version: number }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  const [photos, setPhotos] = useState<Record<string, string>>({}); // photo_path -> short-lived link
 
   useEffect(() => {
     const sb = getSupabase();
     if (!sb) return;
     sb.from("enquiries")
-      .select("id, kind, name, phone, org_name, org_type, homes, pincode, address, frequency, preferred_day, note, created_at")
+      .select("id, kind, name, phone, org_name, org_type, homes, pincode, address, frequency, preferred_day, note, photo_path, created_at")
       .eq("status", "new")
       .order("created_at", { ascending: false })
       .limit(50)
       .then(({ data, error }) => {
         if (error) return setError(error.message);
         setRows(data as Row[]);
+        const paths = (data as Row[]).flatMap((r) => (r.photo_path ? [r.photo_path] : []));
+        if (paths.length)
+          sb.storage
+            .from("enquiry-photos")
+            .createSignedUrls(paths, 3600)
+            .then(({ data: urls }) => setPhotos(Object.fromEntries((urls ?? []).flatMap((u) => (u.path && u.signedUrl ? [[u.path, u.signedUrl]] : [])))));
       });
   }, [version]);
 
@@ -80,7 +88,18 @@ export function EnquiriesPanel({ version }: { version: number }) {
               </a>
               {e.pincode && <p className="text-muted">{e.address ? `${e.address}, ` : ""}{e.pincode}</p>}
               {e.frequency && <p className="font-semibold text-navy">{scheduleLabel(e)}</p>}
-              {e.kind === "vehicle" && e.org_type && VEHICLE_PHOTO[e.org_type] ? <ScrapThumb src={VEHICLE_PHOTO[e.org_type]} className="size-16" /> : <ScrapStrip text={e.note} />}
+              {e.kind === "vehicle" ? (
+                e.photo_path && photos[e.photo_path] ? (
+                  <a href={photos[e.photo_path]} target="_blank" rel="noreferrer" className="justify-self-start">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- short-lived private link */}
+                    <img src={photos[e.photo_path]} alt={`Photo of vehicle ${e.org_name ?? ""}`} className="size-28 rounded-md object-cover" />
+                  </a>
+                ) : e.org_type && VEHICLE_PHOTO[e.org_type] ? (
+                  <ScrapThumb src={VEHICLE_PHOTO[e.org_type]} className="size-16" />
+                ) : null
+              ) : (
+                <ScrapStrip text={e.note} />
+              )}
               {e.note && <p className="text-ink">{e.note}</p>}
               <button
                 type="button"

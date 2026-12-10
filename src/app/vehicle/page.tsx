@@ -49,10 +49,10 @@ export default function VehiclePage() {
           </div>
 
           {PHOTOS.length > 0 && (
-            <ul className="mt-10 flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none]">
+            <ul className="mt-10 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
               {PHOTOS.map(([f, alt]) => (
-                <li key={f} className="shrink-0">
-                  <Image src={`/scrap/${f}.webp`} alt={alt} width={200} height={200} className="size-36 rounded-lg bg-white object-cover sm:size-44" />
+                <li key={f}>
+                  <Image src={`/scrap/${f}.webp`} alt={alt} width={512} height={512} sizes="(min-width: 640px) 25vw, 50vw" className="aspect-square w-full object-contain" />
                 </li>
               ))}
             </ul>

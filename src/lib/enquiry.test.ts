@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { BUSINESS_TYPES, checkEnquiry, enquiryEmail, FREQUENCIES, scheduleLabel, VEHICLE_TYPES, WEEKDAYS } from "./enquiry.ts";
+import { BUSINESS_TYPES, checkEnquiry, enquiryEmail, FREQUENCIES, PHOTO_MAX_BYTES, photoExt, scheduleLabel, VEHICLE_TYPES, WEEKDAYS } from "./enquiry.ts";
 
 const society = { kind: "society", name: "  Rina   Das ", phone: "98640 12345", org_name: "Green Park Society", homes: "120", pincode: "785001", frequency: "monthly", preferred_day: "Saturday", note: "" };
 
@@ -90,4 +90,13 @@ test("vehicle requests need a type, registration and pincode, no schedule", () =
   const sql = readFileSync(new URL("../../supabase/migrations/20261210090000_vehicle_requests.sql", import.meta.url), "utf8");
   assert.ok(sql.includes("'vehicle'"));
   assert.ok(VEHICLE_TYPES.every((t) => t.length <= 60));
+});
+
+test("vehicle photo: jpeg/png/webp up to 5 MB only", () => {
+  assert.equal(photoExt({ type: "image/jpeg", size: 1000 }), "jpg");
+  assert.equal(photoExt({ type: "image/webp", size: PHOTO_MAX_BYTES }), "webp");
+  assert.equal(photoExt({ type: "image/png", size: PHOTO_MAX_BYTES + 1 }), null);
+  assert.equal(photoExt({ type: "image/gif", size: 10 }), null);
+  assert.equal(photoExt({ type: "image/jpeg", size: 0 }), null);
+  assert.equal(photoExt(null), null);
 });

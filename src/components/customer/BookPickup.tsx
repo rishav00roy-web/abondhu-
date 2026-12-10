@@ -7,10 +7,10 @@ import { useReducedSafe } from "@/lib/use-reduced";
 import { ArrowRight, Camera, Check, Loader2, Package, Plus, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { btn } from "@/components/site/ui";
-import { ScrapThumb } from "@/components/site/ScrapPhoto";
+import { ScrapSelect } from "@/components/site/ScrapPicker";
 import { dayLabel, isJorhatPin, isMobile, itemsLine, lastDealerFits, type LastDealer, MAX_ITEMS, OTHER_MAX, OTHER_SCRAP, pickupDays, pickupNote, readItems, scrapChoices, type ScrapItem, slotsFor, takeDraft, totalKg } from "@/lib/booking";
 import { readyPhoto } from "@/lib/shrink-photo";
-import { AREA_PINS, areaInLine, LOCALITIES, matchAreaPin, OTHER_AREA, pinForArea } from "@/lib/site-data";
+import { AREA_PINS, areaInLine, LOCALITIES, matchAreaPin, OTHER_AREA, pinForArea, SCRAP_ITEMS, toItemNames } from "@/lib/site-data";
 import { authedFetch, getSupabase, isNetworkError, NETWORK_ERR, postJson } from "@/lib/supabase";
 import { FIRST_PICK_MINUTES } from "@/lib/dealer-alert";
 import { useAction } from "@/lib/use-action";
@@ -140,7 +140,7 @@ export function BookPickup() {
         point: p.point ?? savedPoint,
         ...(draft.day && days.includes(draft.day) ? { day: draft.day, slot: slotsFor(draft.day)[0] } : {}),
         // Kinds tapped on the home page tiles become item rows, unless a row was already filled in.
-        ...(draft.kinds?.length && p.items.every((it) => !it.scrap) ? { items: draft.kinds.map((scrap) => ({ ...emptyRow(), scrap })) } : {}),
+        ...(draft.kinds?.length && p.items.every((it) => !it.scrap) ? { items: toItemNames(draft.kinds).map((scrap) => ({ ...emptyRow(), scrap })) } : {}),
       };
     });
   }, [sb, days]);
@@ -403,6 +403,9 @@ export function BookPickup() {
 }
 
 /** One row per kind of scrap: what it is, about how many kg, and a photo. "Add more" adds a row; X removes one. */
+/** Every rate item, then "Other" (typed by hand). */
+const PICKABLE = [...SCRAP_ITEMS.map((i) => i.name), OTHER_SCRAP];
+
 function ScrapItems({ items, onChange, onAdd, onRemove }: { items: Row[]; onChange: (id: number, patch: Partial<Omit<Row, "id">>) => void; onAdd: () => void; onRemove: (id: number) => void }) {
   return (
     <fieldset className="grid gap-3 sm:col-span-2">
@@ -411,12 +414,8 @@ function ScrapItems({ items, onChange, onAdd, onRemove }: { items: Row[]; onChan
         const n = items.length > 1 ? ` ${i + 1}` : "";
         return (
           <div key={it.id} className="grid grid-cols-[1fr_1fr_3rem] gap-2 sm:grid-cols-[1fr_7rem_9rem_3rem]">
-            <div className="col-span-3 flex items-center gap-2 sm:col-span-1">
-              {it.scrap && <ScrapThumb kind={it.scrap} />}
-              <select aria-label={`Item${n}: what scrap`} className={cn(field, "min-w-0 flex-1")} value={it.scrap} onChange={(e) => onChange(it.id, { scrap: e.target.value })}>
-                <option value="">Choose a kind</option>
-                {scrapChoices(items, i).map((t) => <option key={t}>{t}</option>)}
-              </select>
+            <div className="col-span-3 flex sm:col-span-1">
+              <ScrapSelect label={`Item${n}: what scrap`} value={it.scrap} options={scrapChoices(items, i, PICKABLE)} onChange={(scrap) => onChange(it.id, { scrap })} />
             </div>
             <div className="relative">
               <input

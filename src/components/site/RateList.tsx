@@ -4,7 +4,7 @@ import { ArrowRight, Check, LoaderCircle, Plus } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { cleanKinds, saveDraft } from "@/lib/booking";
+import { MAX_ITEMS, saveDraft } from "@/lib/booking";
 import { cn, inr } from "@/lib/utils";
 
 export type RateRow = { name: string; price: number; unit: "kg" | "pc"; kind: string; photo: string | null };
@@ -21,7 +21,7 @@ export function RateList({ sections }: { sections: RateSection[] }) {
   const toggle = (r: RateRow) => setAdded((a) => (a.includes(r) ? a.filter((x) => x !== r) : [...a, r]));
 
   function go() {
-    saveDraft({ kinds: cleanKinds(added.map((r) => r.kind)) });
+    saveDraft({ kinds: added.map((r) => r.name).slice(0, MAX_ITEMS) });
     setGoing(true);
     router.push("/account");
   }

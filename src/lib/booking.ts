@@ -87,9 +87,9 @@ function readItem(it: ScrapItem): ReadyItem | { error: string } {
  * The kinds a row's dropdown offers: every kind except the ones other rows already picked,
  * so the same scrap is never listed twice. "Other" can be picked on any number of rows.
  */
-export function scrapChoices(items: ScrapItem[], row: number): string[] {
+export function scrapChoices(items: ScrapItem[], row: number, all: readonly string[] = SCRAP_TYPES): string[] {
   const taken = new Set(items.filter((_, i) => i !== row).map((it) => it.scrap));
-  return SCRAP_TYPES.filter((t) => t === OTHER_SCRAP || !taken.has(t));
+  return all.filter((t) => t === OTHER_SCRAP || !taken.has(t));
 }
 
 /** Checks every row: the filled-in items, or the first problem ("Item 2: ..." when there are several rows). */
@@ -176,7 +176,7 @@ interface Draft {
   pin?: string;
   phone?: string;
   day?: string;
-  /** Kinds of scrap tapped on the home page tiles; each becomes an item row. */
+  /** Rate items (from /rates) or kinds (home tiles) tapped before login; each becomes an item row. */
   kinds?: string[];
 }
 const KEY = "abondhu-booking-draft";
@@ -194,7 +194,9 @@ export function takeDraft(): Draft {
     sessionStorage.removeItem(KEY);
     const d = raw ? JSON.parse(raw) : {};
     const str = (v: unknown) => (typeof v === "string" ? v.slice(0, 100) : undefined);
-    return { area: str(d.area), pin: str(d.pin), phone: str(d.phone), day: str(d.day), kinds: cleanKinds(d.kinds) };
+    // Names are checked against the rate list by the booking form (toItemNames in site-data).
+    const kinds = Array.isArray(d.kinds) ? d.kinds.filter((k: unknown): k is string => typeof k === "string").map((k: string) => k.slice(0, 100)).slice(0, MAX_ITEMS) : [];
+    return { area: str(d.area), pin: str(d.pin), phone: str(d.phone), day: str(d.day), kinds };
   } catch {
     return {};
   }
