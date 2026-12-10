@@ -1,7 +1,8 @@
 "use client";
 
 import { animate, useInView, useMotionValue, useMotionValueEvent } from "framer-motion";
-import { ArrowRight, Laptop, Milk, Newspaper, Package, Refrigerator, Wrench, type LucideIcon } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Scale3D } from "@/components/scale/Scale3D";
@@ -10,15 +11,6 @@ import { useReducedSafe } from "@/lib/use-reduced";
 import { cn, inr } from "@/lib/utils";
 import { Stagger, StaggerItem } from "./motion";
 import { Container, SectionHead } from "./ui";
-
-const ICONS: Record<string, LucideIcon> = {
-  paper: Newspaper,
-  cardboard: Package,
-  metal: Wrench,
-  plastic: Milk,
-  ewaste: Laptop,
-  appliance: Refrigerator,
-};
 
 /** Sample amount put on the scale for each item (kg, or pieces). */
 const SAMPLE: Record<string, number> = { paper: 14.2, cardboard: 6.5, metal: 9.8, plastic: 3.1, ewaste: 2, appliance: 1 };
@@ -75,7 +67,6 @@ export function WhatWeBuy() {
 
         <Stagger as="ul" className="grid grid-cols-2 gap-px overflow-hidden border border-navy/10 bg-navy/10 md:grid-cols-3 lg:grid-cols-6">
           {BUY.map((b, i) => {
-            const Icon = ICONS[b.id];
             const on = i === pick;
             return (
               <StaggerItem as="li" key={b.id} className="grid">
@@ -88,9 +79,7 @@ export function WhatWeBuy() {
                     on ? "bg-cream/50 shadow-[inset_0_-3px_0_var(--gold)]" : "bg-white",
                   )}
                 >
-                  <span className="grid size-12 place-items-center rounded-full bg-cream text-forest transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-0.5">
-                    <Icon className="size-5" strokeWidth={1.75} aria-hidden />
-                  </span>
+                  <Image src={b.photo} alt="" width={160} height={160} className="size-20 rounded-lg bg-cream object-cover transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-0.5" />
                   <span className="text-[15px] font-semibold leading-snug text-navy">{b.name}</span>
                   <span className="font-mono text-lg text-forest tabular">
                     {SHOW_RATES ? (
