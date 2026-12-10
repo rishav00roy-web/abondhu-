@@ -80,7 +80,7 @@ export function WhatWeBuy() {
                   )}
                 >
                   <Image src={b.photo} alt="" width={160} height={160} className="size-20 rounded-lg bg-cream object-cover transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-0.5" />
-                  <span className="text-[15px] font-semibold leading-snug text-navy">{b.name}</span>
+                  <span className="min-h-[2lh] text-[15px] font-semibold leading-snug text-navy">{b.name}</span>
                   <span className="font-mono text-lg text-forest tabular">
                     {SHOW_RATES ? (
                       inr(b.price)

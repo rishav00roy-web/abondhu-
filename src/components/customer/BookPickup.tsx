@@ -307,7 +307,7 @@ export function BookPickup() {
               <Field id="bp-phone" label="Mobile number">
                 <input
                   id="bp-phone"
-                  className={cn(field, savedPhone && "bg-sunk text-muted")}
+                  className={cn(field, savedPhone && "bg-sunk! text-muted")}
                   type="tel"
                   inputMode="tel"
                   autoComplete="tel-national"
@@ -457,8 +457,8 @@ function SameDealer({ name, checked, onChange }: { name: string; checked: boolea
   return (
     <label
       className={cn(
-        "flex cursor-pointer items-start gap-3 rounded-sm border bg-white p-4 transition-colors duration-200 hover:border-navy focus-within:ring-2 focus-within:ring-gold/60 sm:col-span-2",
-        checked ? "border-forest/60 bg-[#F3F8F6]" : "border-navy/15",
+        "flex cursor-pointer items-start gap-3 rounded-sm border p-4 transition-colors duration-200 hover:border-navy focus-within:ring-2 focus-within:ring-gold/60 sm:col-span-2",
+        checked ? "border-forest/60 bg-[#F3F8F6]" : "border-navy/15 bg-white",
       )}
     >
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-forest" />
@@ -504,9 +504,8 @@ function RowPhoto({ n, file, onPick }: { n: string; file: File | null; onPick: (
     <>
     <label
       className={cn(
-        "flex h-12 cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-sm border bg-white px-2 text-[15px] font-medium text-navy transition-colors duration-200 hover:border-navy focus-within:ring-2 focus-within:ring-gold/60",
-        file ? "border-forest/50" : "border-dashed border-navy/30",
-        bad && "border-danger text-danger",
+        "flex h-12 cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-sm border bg-white px-2 text-[15px] font-medium transition-colors duration-200 hover:border-navy focus-within:ring-2 focus-within:ring-gold/60",
+        bad ? "border-danger text-danger" : file ? "border-forest/50 text-navy" : "border-dashed border-navy/30 text-navy",
       )}
     >
       {url ? (

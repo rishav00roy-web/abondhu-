@@ -39,7 +39,7 @@ const STEPS: { word: string; icon: LucideIcon; fill: string; place: string; alig
 
 export function ProcessRing({ className }: { className?: string }) {
   return (
-    <figure className={cn("relative mx-auto aspect-square w-full max-w-[600px]", className)} aria-label="How a pickup works: pickup, weigh, pay, recycle">
+    <figure className={cn("relative mx-auto aspect-square w-full", className)} aria-label="How a pickup works: pickup, weigh, pay, recycle">
       {/* dotted orbit on its own layer: turning a whole layer is cheap, turning an SVG shape repaints every frame */}
       <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="ring-spin absolute inset-0 size-full overflow-visible" aria-hidden>
         <circle

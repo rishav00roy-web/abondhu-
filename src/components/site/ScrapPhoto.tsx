@@ -3,10 +3,10 @@ import Image from "next/image";
 import { namesIn, photoFor, scrapPhoto } from "@/lib/site-data";
 import { cn } from "@/lib/utils";
 
-/** Our photo of a scrap kind (or a box icon for mixed / other), so everyone sees what was picked. */
+/** Our photo of a scrap kind (or a box icon for mixed / other), so everyone sees what was picked. className sets the size (size-12 when left out). */
 export function ScrapThumb({ kind, src, className }: { kind?: string; src?: string | null; className?: string }) {
   const photo = src ?? (kind ? scrapPhoto(kind) : null);
-  const box = cn("size-12 shrink-0 rounded-md bg-cream", className);
+  const box = cn("shrink-0 rounded-md bg-cream", className ?? "size-12");
   return photo ? (
     <Image src={photo} alt="" width={96} height={96} className={cn(box, "object-cover")} />
   ) : (

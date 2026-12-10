@@ -178,7 +178,7 @@ export function VendorHome({ t, lang }: { t: Strings; lang: Lang }) {
           <Section icon={<BellRing />} title={h.nearby} count={nearby.length}>
             <p className="px-1 text-muted">{notice || h.nearbyHint}</p>
             {nearby.map((p) => (
-              <Card key={p.id} className="flex flex-col gap-3 border-2 border-gold">
+              <Card key={p.id} className="flex flex-col gap-3 border-2 border-gold!">
                 {p.forYou && (
                   <p className="inline-flex items-center gap-2 self-start rounded-full bg-forest px-3 py-1 text-base font-bold text-white">
                     <Star className="size-4 fill-current" /> {h.forYou}
@@ -238,7 +238,7 @@ export function VendorHome({ t, lang }: { t: Strings; lang: Lang }) {
           {done.length === 0 ? (
             <p className="px-1 text-muted">{h.noHistory}</p>
           ) : (
-            <Card className="divide-y divide-line p-0">
+            <Card className="divide-y divide-line p-0!">
               {done.slice(0, 10).map((p) => (
                 <div key={p.id} className="flex items-center justify-between gap-3 px-4 py-3">
                   <div>
@@ -275,7 +275,7 @@ export function VendorHome({ t, lang }: { t: Strings; lang: Lang }) {
 
         {/* Details */}
         <Section title={h.details}>
-          <Card className="divide-y divide-line p-0">
+          <Card className="divide-y divide-line p-0!">
             {data.phone && <Line k={h.phone} v={data.phone.replace(/^\+91/, "+91 ")} />}
             {vehicle && <Line k={h.vehicle} v={vehicle} />}
             {data.shopAddress && <Line k={h.shop} v={data.shopAddress} />}
