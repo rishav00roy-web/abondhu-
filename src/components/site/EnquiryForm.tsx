@@ -1,11 +1,14 @@
 "use client";
 
-import { ArrowRight, CheckCircle2, LoaderCircle } from "lucide-react";
+import { ArrowRight, Camera, CheckCircle2, LoaderCircle } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import { BUSINESS_TYPES, type EnquiryKind, FREQUENCIES, VEHICLE_TYPES, WEEKDAYS } from "@/lib/enquiry";
-import { KIND_PHOTO, VEHICLE_PHOTO } from "@/lib/site-data";
+import { BUSINESS_TYPES, type EnquiryKind, FREQUENCIES, photoExt, VEHICLE_TYPES, WEEKDAYS } from "@/lib/enquiry";
+import { SCRAP_ITEMS, VEHICLE_PHOTO } from "@/lib/site-data";
 import { cn } from "@/lib/utils";
 import { ScrapThumb } from "./ScrapPhoto";
+import { ScrapList } from "./ScrapPicker";
+
+const ALL_ITEMS = SCRAP_ITEMS.map((i) => i.name);
 import { btn } from "./ui";
 
 const field =
@@ -21,6 +24,7 @@ const FIX: Record<string, string> = {
   note: "Please write your message.",
   frequency: "Please choose how often.",
   org_type: "Please choose the kind of vehicle.",
+  photo: "Please add a photo of the vehicle (JPG, PNG or WebP, up to 5 MB).",
 };
 
 /** One short form for both businesses and societies. Saved for the admin, who calls back. */
@@ -31,20 +35,30 @@ export function EnquiryForm({ kind }: { kind: EnquiryKind }) {
   const [frequency, setFrequency] = useState<string>(society ? "monthly" : "once");
   const [kinds, setKinds] = useState<string[]>([]);
   const [vtype, setVtype] = useState<string>(VEHICLE_TYPES[0]);
+  const [photo, setPhoto] = useState<{ file: File; url: string } | null>(null);
   const [bad, setBad] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    const body = new FormData(e.currentTarget);
+    body.set("kind", kind);
     // Picked scrap kinds go at the front of the note, so the admin sees them (with photos) without a new column.
-    if (kinds.length) form.note = [`Scrap: ${kinds.join("; ")}.`, form.note?.trim()].filter(Boolean).join(" ").slice(0, 500);
-    const body = { kind, ...form };
+    if (kinds.length) body.set("note", [`Scrap: ${kinds.join("; ")}.`, String(body.get("note") ?? "").trim()].filter(Boolean).join(" ").slice(0, 500));
+    body.delete("photo");
+    if (vehicle) {
+      if (!photo || !photoExt(photo.file)) {
+        setBad("photo");
+        document.getElementById("enq-photo")?.focus();
+        return;
+      }
+      body.set("photo", photo.file);
+    }
     setState("sending");
     setError("");
     try {
-      const res = await fetch("/api/enquiry", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const res = await fetch("/api/enquiry", { method: "POST", body });
       const r = (await res.json().catch(() => ({}))) as { field?: string; error?: string };
       if (res.ok) return setState("sent");
       setState("idle");
@@ -162,27 +176,48 @@ export function EnquiryForm({ kind }: { kind: EnquiryKind }) {
           {!vehicle && (
             <fieldset className="grid gap-2 sm:col-span-2">
               <legend className={cn(label, "mb-2")}>What scrap <span className="font-normal normal-case tracking-normal text-muted">(tap all that apply)</span></legend>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {[...Object.keys(KIND_PHOTO), "Mixed scrap"].map((k) => {
-                  const on = kinds.includes(k);
-                  return (
-                    <button
-                      key={k}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => setKinds((p) => (on ? p.filter((x) => x !== k) : [...p, k]))}
-                      className={cn(
-                        "flex items-center gap-2 rounded-sm border p-1.5 pr-2 text-left text-[13px] leading-snug transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-gold/60",
-                        on ? "border-forest bg-[#F3F8F6] font-semibold text-forest" : "border-navy/15 text-ink hover:border-navy/40",
-                      )}
-                    >
-                      <ScrapThumb kind={k} className="size-10" />
-                      {k.replace(/ \(.*\)$/, "")}
-                    </button>
-                  );
-                })}
-              </div>
+              <ScrapList label="What scrap" options={ALL_ITEMS} selected={kinds} onPick={(k) => setKinds((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]))} />
+              {kinds.length > 0 && <p className="text-sm text-forest">{kinds.length} picked: {kinds.join(", ")}</p>}
             </fieldset>
+          )}
+          {vehicle && (
+            <div className="grid gap-2 sm:col-span-2">
+              <span className={label}>Photo of your vehicle</span>
+              <label
+                htmlFor="enq-photo"
+                className={cn(
+                  "flex cursor-pointer items-center gap-4 rounded-sm border border-dashed p-3 transition-colors duration-200 hover:border-navy focus-within:ring-2 focus-within:ring-gold/60",
+                  bad === "photo" ? "border-danger" : "border-navy/25",
+                )}
+              >
+                {photo ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- local preview of the picked file
+                  <img src={photo.url} alt="Your vehicle" className="size-20 rounded-md object-cover" />
+                ) : (
+                  <span className="grid size-20 place-items-center rounded-md bg-cream text-forest"><Camera className="size-6" aria-hidden /></span>
+                )}
+                <span className="text-sm text-muted">
+                  <b className="block font-semibold text-navy">{photo ? "Change photo" : "Add a photo"}</b>
+                  The whole vehicle, from the front or side. JPG, PNG or WebP, up to 5 MB.
+                </span>
+                <input
+                  id="enq-photo"
+                  name="photo"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  capture="environment"
+                  aria-invalid={bad === "photo"}
+                  aria-describedby={bad === "photo" ? "enq-msg" : undefined}
+                  className="sr-only"
+                  onChange={(ev) => {
+                    const f = ev.target.files?.[0];
+                    if (photo) URL.revokeObjectURL(photo.url);
+                    setPhoto(f ? { file: f, url: URL.createObjectURL(f) } : null);
+                    if (bad === "photo") setBad(null);
+                  }}
+                />
+              </label>
+            </div>
           )}
           <div className="grid gap-2 sm:col-span-2">
             <label htmlFor="enq-note" className={label}>{vehicle ? "Model, year and condition" : "About how much, and anything else"} <span className="font-normal normal-case tracking-normal text-muted">(optional)</span></label>

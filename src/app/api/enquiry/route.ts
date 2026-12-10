@@ -1,4 +1,4 @@
-import { checkEnquiry, enquiryEmail } from "@/lib/enquiry";
+import { checkEnquiry, enquiryEmail, photoExt } from "@/lib/enquiry";
 import { sendMail } from "@/lib/server/mail";
 import { errorResponse, HttpError, supabaseAdmin } from "@/lib/server/supabase-admin";
 import { CONTACT_EMAIL, SITE_URL } from "@/lib/site-data";
@@ -27,7 +27,20 @@ function allowed(ip: string): boolean {
  */
 export async function POST(req: Request) {
   try {
-    const raw = (await req.json().catch(() => null)) as Record<string, unknown> | null;
+    // The form sends multipart (the vehicle form carries a photo); plain JSON still works.
+    let raw: Record<string, unknown> | null = null;
+    let photo: File | null = null;
+    if ((req.headers.get("content-type") ?? "").includes("multipart/form-data")) {
+      const fd = await req.formData().catch(() => null);
+      if (fd) {
+        const f = fd.get("photo");
+        photo = f instanceof File && f.size > 0 ? f : null;
+        fd.delete("photo");
+        raw = Object.fromEntries(fd);
+      }
+    } else {
+      raw = (await req.json().catch(() => null)) as Record<string, unknown> | null;
+    }
     if (!raw || typeof raw !== "object") throw new HttpError(400, "bad_request");
     // Hidden "website" box: people never see it, simple bots fill it in. Pretend it worked.
     if (raw.website) return Response.json({ ok: true });
@@ -38,6 +51,8 @@ export async function POST(req: Request) {
     const checked = checkEnquiry(raw);
     if (!checked.ok) return Response.json({ error: "invalid", field: checked.field }, { status: 400 });
     const e = checked.value;
+    const ext = photo ? photoExt(photo) : null;
+    if (e.kind === "vehicle" && !ext) return Response.json({ error: "invalid", field: "photo" }, { status: 400 });
 
     const db = supabaseAdmin();
     const since = new Date(Date.now() - 24 * 60 * 60_000).toISOString();
@@ -45,8 +60,17 @@ export async function POST(req: Request) {
     if (countErr) throw countErr;
     if ((count ?? 0) >= PER_PHONE_DAY) throw new HttpError(429, "too_many");
 
-    const { error } = await db.from("enquiries").insert(e);
-    if (error) throw error;
+    let photo_path: string | null = null;
+    if (photo && ext) {
+      photo_path = `${crypto.randomUUID()}.${ext}`;
+      const up = await db.storage.from("enquiry-photos").upload(photo_path, photo, { contentType: photo.type });
+      if (up.error) throw up.error;
+    }
+    const { error } = await db.from("enquiries").insert(photo_path ? { ...e, photo_path } : e);
+    if (error) {
+      if (photo_path) await db.storage.from("enquiry-photos").remove([photo_path]).catch(() => {});
+      throw error;
+    }
 
     const mail = enquiryEmail(e, SITE_URL);
     await sendMail(CONTACT_EMAIL, mail.subject, mail.text).catch((err) => console.error("enquiry email failed", err));

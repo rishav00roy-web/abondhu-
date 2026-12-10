@@ -1,6 +1,6 @@
 import { Package } from "lucide-react";
 import Image from "next/image";
-import { kindsIn, scrapPhoto } from "@/lib/site-data";
+import { namesIn, photoFor, scrapPhoto } from "@/lib/site-data";
 import { cn } from "@/lib/utils";
 
 /** Our photo of a scrap kind (or a box icon for mixed / other), so everyone sees what was picked. */
@@ -18,13 +18,13 @@ export function ScrapThumb({ kind, src, className }: { kind?: string; src?: stri
 
 /** Photos of the kinds named in a pickup or request note; nothing when none are named. */
 export function ScrapStrip({ text, className }: { text: string | null | undefined; className?: string }) {
-  const kinds = kindsIn(text);
+  const kinds = namesIn(text);
   if (!kinds.length) return null;
   return (
     <ul className={cn("flex flex-wrap gap-2", className)} aria-label="Scrap kinds">
       {kinds.map((k) => (
         <li key={k} className="flex items-center gap-2 rounded-md border border-navy/10 bg-white py-1 pl-1 pr-3 text-sm text-ink">
-          <ScrapThumb kind={k} className="size-10" />
+          <ScrapThumb src={photoFor(k)} className="size-10" />
           {k.replace(/ \(.*\)$/, "")}
         </li>
       ))}

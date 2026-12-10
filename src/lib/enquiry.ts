@@ -19,6 +19,16 @@ export const VEHICLE_TYPES = ["Scooter or bike", "Car", "Auto-rickshaw", "Truck,
 
 export const BUSINESS_TYPES = ["Shop", "Office", "Hotel or restaurant", "School or college", "Tea estate", "Factory or warehouse", "Other"] as const;
 
+/** Vehicle photo: one picture, up to 5 MB (same as the storage bucket). */
+export const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+const PHOTO_EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+
+/** File extension for an allowed photo, or null when it is missing, too big or not a jpeg/png/webp. */
+export function photoExt(file: { type: string; size: number } | null | undefined): string | null {
+  if (!file || file.size <= 0 || file.size > PHOTO_MAX_BYTES) return null;
+  return PHOTO_EXT[file.type] ?? null;
+}
+
 /** A checked request, ready to save. Phone is +91 and 10 digits. */
 export interface Enquiry {
   kind: EnquiryKind;
@@ -32,6 +42,8 @@ export interface Enquiry {
   frequency: Frequency | null;
   preferred_day: string | null;
   note: string | null;
+  /** Vehicle requests: path of the photo in the private enquiry-photos bucket. */
+  photo_path?: string | null;
 }
 
 /** Trims, squeezes spaces and cuts to max letters; empty becomes null. */
@@ -111,7 +123,7 @@ export function enquiryEmail(e: Enquiry, siteUrl: string): { subject: string; te
   if (e.kind === "vehicle") {
     return {
       subject: `New vehicle scrapping request: ${e.org_type}, ${e.org_name}`,
-      text: [`Vehicle: ${e.org_type}, registration ${e.org_name}`, `Contact: ${e.name}, ${e.phone}`, `Where: ${e.address ? e.address + ", " : ""}${e.pincode ?? ""}`, e.note ? `Note: ${e.note}` : "", "", `See it on ${siteUrl}/admin`]
+      text: [`Vehicle: ${e.org_type}, registration ${e.org_name}`, `Contact: ${e.name}, ${e.phone}`, `Where: ${e.address ? e.address + ", " : ""}${e.pincode ?? ""}`, e.note ? `Note: ${e.note}` : "", "", `See it, with the vehicle photo, on ${siteUrl}/admin`]
         .filter((l, i, a) => l !== "" || a[i - 1] !== "")
         .join("\n"),
     };

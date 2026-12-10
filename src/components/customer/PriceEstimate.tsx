@@ -8,14 +8,16 @@ import { useEffect, useState } from "react";
 import { btn } from "@/components/site/ui";
 import { estimatePrice, KG_RATE_ID, readItems, type ReadyItem, type SCRAP_TYPES, type ScrapItem } from "@/lib/booking";
 import { useReducedSafe } from "@/lib/use-reduced";
-import { BUY } from "@/lib/site-data";
+import { BUY, itemByName } from "@/lib/site-data";
 import { cn, inr } from "@/lib/utils";
 import { PRINT_SECONDS, ReceiptPrinter, type ReceiptPrinterStage } from "./ReceiptPrinter";
 
 const REAL_PRICE = "This is only an estimate. The real weight and price are set when the scrap dealer arrives and weighs your scrap.";
 
-/** Sample rate per kg for a scrap kind, or null when it isn't priced by the kilo (phones, appliances, mixed). */
-function rateFor(scrap: string) {
+/** Typical rate per kg from the /rates list (or, for older kind names, the home sample rate); null when sold by the piece or mixed. */
+function rateFor(scrap: string): { price: number } | null {
+  const item = itemByName(scrap);
+  if (item) return item.unit === "kg" ? item : null;
   const id = KG_RATE_ID[scrap as (typeof SCRAP_TYPES)[number]];
   return BUY.find((b) => b.id === id && b.unit === "kg") ?? null;
 }

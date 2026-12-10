@@ -138,6 +138,36 @@ export const VEHICLE_PHOTO: Record<string, string> = {
   "Truck, bus or tractor": "/scrap/vehicle-cargo.webp",
 };
 
+/** Every rate-list item as a pickable scrap item, with its booking kind, section and photo. */
+export const SCRAP_ITEMS = RATE_LIST.flatMap((s) =>
+  s.items.map((i) => ({ name: i.name, price: i.price, unit: i.unit, kind: i.kind ?? s.kind, section: s.title, photo: `/scrap/${rateSlug(i.name)}.webp` })),
+);
+export type ScrapItemInfo = (typeof SCRAP_ITEMS)[number];
+export const itemByName = (name: string) => SCRAP_ITEMS.find((i) => i.name === name);
+
+/**
+ * Turns what was tapped before login (rate items, or home-tile kinds) into item names for the booking rows:
+ * a kind becomes its first item, unknown names are dropped, each once, at most `max`.
+ */
+export function toItemNames(names: readonly string[], max = 6): string[] {
+  const out = names.map((n) => (itemByName(n) ? n : SCRAP_ITEMS.find((i) => i.kind === n)?.name)).filter((n): n is string => !!n);
+  return [...new Set(out)].slice(0, max);
+}
+
+/** Our photo for a picked name: a rate item's own photo, else its kind's photo, else null. */
+export const photoFor = (name: string) => itemByName(name)?.photo ?? scrapPhoto(name);
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const NAMED = [...SCRAP_ITEMS.map((i) => i.name), ...Object.keys(KIND_PHOTO)].sort((a, b) => b.length - a.length);
+/**
+ * The scrap items or kinds named in a saved note, like "Preferred: Thu, 3 PM. Newspaper, about 5 kg; Copper, about 2 kg"
+ * or "Scrap: Newspaper; Copper." A name counts only as a whole entry, so "Aluminium" does not match "Aluminium cans".
+ */
+export function namesIn(text: string | null | undefined): string[] {
+  if (!text) return [];
+  return NAMED.filter((n) => new RegExp(`(?:^|[:;.] )${escapeRe(n)}(?=,|;|\\.|$)`).test(text)).sort((a, b) => text.indexOf(a) - text.indexOf(b));
+}
+
 /** Loads above this get a better rate: businesses and societies ask for a quote. */
 export const BULK_KG = 500;
 
