@@ -2,6 +2,7 @@
 
 // Home screen for an approved vendor: who they are, their pickups, their area and help.
 // Vendors accept new pickups in their area and add their workers here; weigh and pay arrive in later releases.
+import { ScrapStrip } from "@/components/site/ScrapPhoto";
 import { motion, MotionConfig } from "framer-motion";
 import { BadgeCheck, BellRing, CalendarClock, Check, CheckCircle2, Image as ImageIcon, Loader2, MapPin, MessageCircle, Navigation, Package, Phone, Scale, Star, Users } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
@@ -187,6 +188,7 @@ export function VendorHome({ t, lang }: { t: Strings; lang: Lang }) {
                   <MapPin className="mt-1 size-5 shrink-0 text-gold" />
                   <span>{areaName(p.pincode) ?? p.pincode}<span className="font-normal text-muted"> · {p.pincode}</span></span>
                 </p>
+                <ScrapStrip text={p.note} />
                 {p.note && <p className="rounded-xl bg-sunk px-3 py-2 text-muted">“{p.note}”</p>}
                 <BigButton onClick={() => accept(p.id)} disabled={taking !== null} className="bg-forest text-white">
                   {taking === p.id ? <Loader2 className="size-6 animate-spin" /> : <Check className="size-6" />} {h.accept}
@@ -213,6 +215,7 @@ export function VendorHome({ t, lang }: { t: Strings; lang: Lang }) {
                   <MapPin className="mt-1 size-5 shrink-0 text-gold" />
                   <span>{p.address ?? p.pincode}{p.address && <span className="text-muted"> · {p.pincode}</span>}</span>
                 </p>
+                <ScrapStrip text={p.note} />
                 {p.note && <p className="rounded-xl bg-sunk px-3 py-2 text-muted">“{p.note}”</p>}
                 <p className="font-mono text-sm text-faint">{p.code}</p>
                 {p.photos.map((path) => (

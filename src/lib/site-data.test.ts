@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { BUY, RATE_LIST, TILE_PHOTO } from "./site-data.ts";
+import { BUY, KIND_PHOTO, kindsIn, RATE_LIST, scrapPhoto, TILE_PHOTO, VEHICLE_PHOTO } from "./site-data.ts";
 
 test("rate list: unique sections and items, whole positive rupees", () => {
   assert.equal(new Set(RATE_LIST.map((s) => s.id)).size, RATE_LIST.length);
@@ -49,4 +49,12 @@ test("each home tile has its own photo name", () => {
 
 test("every home rate card photo is in public/scrap", () => {
   for (const b of BUY) assert.ok(existsSync(join(process.cwd(), "public", b.photo)), b.photo);
+});
+
+test("every scrap kind photo and vehicle photo is in public/scrap; notes name their kinds", () => {
+  for (const k of Object.keys(KIND_PHOTO)) assert.ok(existsSync(join(process.cwd(), "public", scrapPhoto(k)!)), k);
+  for (const f of Object.values(VEHICLE_PHOTO)) assert.ok(existsSync(join(process.cwd(), "public", f)), f);
+  assert.equal(scrapPhoto("Mixed scrap"), null);
+  assert.deepEqual(kindsIn("Preferred: Thu, 3 PM. Plastic, about 4 kg; Newspaper and books, about 10 kg"), ["Newspaper and books", "Plastic"]);
+  assert.deepEqual(kindsIn(null), []);
 });

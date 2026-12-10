@@ -8,7 +8,26 @@ import { MILESTONES, shareUrl, standing } from "@/lib/milestones";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
-type Done = { completed_at: string | null; pickup_items: { quantity: number | string; item_name: string; unit: string }[] };
+export type Done = { completed_at: string | null; pickup_items: { quantity: number | string; item_name: string; unit: string }[] };
+
+const ECO = [
+  { icon: "/eco/bin.webp", label: "scrap recycled" },
+  { icon: "/eco/drop.webp", label: "water saved" },
+  { icon: "/eco/cloud.webp", label: "CO₂ avoided" },
+];
+const LAST = MILESTONES[MILESTONES.length - 1].at;
+
+/** Where `done` pickups sit on the track, as a share of its width: gift i is at (2i + 1) / 6. */
+function trackAt(done: number) {
+  let prev = 0;
+  for (const [i, m] of MILESTONES.entries()) {
+    const start = i === 0 ? 0 : (2 * i - 1) / 6;
+    const end = (2 * i + 1) / 6;
+    if (done <= m.at) return start + ((end - start) * Math.max(0, done - prev)) / (m.at - prev);
+    prev = m.at;
+  }
+  return 5 / 6;
+}
 
 const num = (n: number) => roundEstimate(Math.round(n)).toLocaleString("en-IN");
 
@@ -40,54 +59,102 @@ export function MyRewards() {
     };
   }, []);
 
-  if (!rows) return null;
+  return rows ? <RewardsView rows={rows} /> : null;
+}
+
+/** The card itself, from the customer's completed pickups. */
+export function RewardsView({ rows }: { rows: Done[] }) {
   const items: ImpactRow[] = rows.flatMap((p) =>
     p.pickup_items.filter((i) => i.unit === "kg").map((i) => ({ kg: i.quantity, name: i.item_name, completedAt: p.completed_at ?? "" })),
   );
   const impact = impactOf(items);
-  const s = standing(rows.length);
+  const done = rows.length;
+  const s = standing(done);
 
   return (
     <section aria-labelledby="rewards-title" className="grid gap-4">
       <h2 id="rewards-title" className="font-serif text-2xl text-navy">Your green impact</h2>
       {impact.kg > 0 ? (
         <ul className="grid grid-cols-3 gap-2 rounded-sm border border-line bg-white p-4 text-center text-xs text-muted">
-          {[
-            { icon: "/eco/bin.webp", value: `${num(impact.kg)} kg`, label: "scrap recycled" },
-            { icon: "/eco/drop.webp", value: `${num(impact.litres)} L`, label: "water saved" },
-            { icon: "/eco/cloud.webp", value: `${num(impact.co2Kg)} kg`, label: "CO₂ avoided" },
-          ].map((x) => (
+          {ECO.map((x, i) => (
             <li key={x.label} className="grid justify-items-center gap-1">
               <Image src={x.icon} alt="" width={40} height={40} className="size-10 object-contain" />
-              <b className="font-mono text-base text-navy tabular">{x.value}</b>
+              <b className="font-mono text-base text-navy tabular">{[`${num(impact.kg)} kg`, `${num(impact.litres)} L`, `${num(impact.co2Kg)} kg`][i]}</b>
               {x.label}
             </li>
           ))}
         </ul>
       ) : (
-        <p className="rounded-sm border border-dashed border-navy/20 p-4 text-sm text-muted">After your first pickup, see how much water and CO₂ your scrap saved.</p>
+        <div className="flex items-center gap-4 rounded-sm border border-line bg-white p-4">
+          <span className="flex shrink-0 -space-x-2" aria-hidden>
+            {ECO.map((x) => (
+              <span key={x.icon} className="grid size-11 place-items-center rounded-full bg-cream ring-2 ring-white">
+                <Image src={x.icon} alt="" width={28} height={28} className="size-7 object-contain opacity-70" />
+              </span>
+            ))}
+          </span>
+          <p className="text-sm text-muted">
+            <b className="block font-semibold text-navy">Your impact starts with your first pickup</b>
+            See the scrap you recycled, the water saved and the CO₂ avoided.
+          </p>
+        </div>
       )}
 
-      <div className="grid gap-3 rounded-sm border border-line bg-white p-5">
-        <p className="flex items-center gap-2 font-semibold text-navy">
-          <Gift className="size-5 text-gold" aria-hidden />
-          {s.next ? `${s.toGo} more ${s.toGo === 1 ? "pickup" : "pickups"} to a free ${s.next.gift.toLowerCase()}` : "You have earned every gift. Thank you!"}
-        </p>
-        <div className="h-2 overflow-hidden rounded-full bg-sunk" role="progressbar" aria-label="Progress to the next gift" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(s.share * 100)}>
-          <div className="h-full rounded-full bg-forest" style={{ width: `${s.share * 100}%` }} />
+      <div className="grid gap-6 rounded-sm border border-line bg-white p-5 sm:p-6">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <p>
+            <span className="block text-[11px] font-bold uppercase tracking-[0.15em] text-forest">Thank-you gifts</span>
+            <span className="font-serif text-xl text-navy">
+              {s.next ? <>{s.toGo} more {s.toGo === 1 ? "pickup" : "pickups"} to your {s.next.gift.toLowerCase()}</> : "You have earned every gift. Thank you!"}
+            </span>
+          </p>
+          <p className="font-mono text-navy tabular" aria-label={`${done} completed pickups`}>
+            <b className="text-3xl">{done}</b>
+            <span className="text-sm text-muted"> / {s.next?.at ?? LAST}</span>
+          </p>
         </div>
-        <ol className="grid gap-1.5 text-sm">
-          {MILESTONES.map((m) => {
-            const got = rows.length >= m.at;
-            return (
-              <li key={m.at} className={cn("flex justify-between gap-3", got ? "font-semibold text-forest" : "text-muted")}>
-                <span>{m.at} pickups</span>
-                <span className="text-right">{got ? `${m.gift} (earned)` : m.gift}</span>
-              </li>
-            );
-          })}
-        </ol>
-        <p className="text-xs text-faint">Counts completed pickups. When you reach one, we call you to send your gift.</p>
+
+        <div className="relative">
+          {/* track from 0 to the last gift; the green part is how far they have come (stops sit at 1/6, 3/6, 5/6) */}
+          <div className="absolute left-0 top-8 h-1 w-5/6 -translate-y-1/2 rounded-full bg-sunk" />
+          <div
+            role="progressbar"
+            aria-label="Pickups towards the gifts"
+            aria-valuemin={0}
+            aria-valuemax={LAST}
+            aria-valuenow={Math.min(done, LAST)}
+            className="absolute left-0 top-8 h-1 -translate-y-1/2 rounded-full bg-forest transition-[width] duration-700"
+            style={{ width: `${trackAt(done) * 100}%` }}
+          />
+          <ol className="relative grid grid-cols-3">
+            {MILESTONES.map((m) => {
+              const got = done >= m.at;
+              const isNext = s.next?.at === m.at;
+              return (
+                <li key={m.at} className="grid justify-items-center gap-2 text-center">
+                  <span
+                    className={cn(
+                      "relative grid size-16 place-items-center overflow-hidden rounded-full bg-cream ring-2 ring-offset-2 ring-offset-white",
+                      got ? "ring-gold" : isNext ? "ring-forest" : "ring-line",
+                    )}
+                  >
+                    {m.photo ? (
+                      <Image src={m.photo} alt="" width={128} height={128} className={cn("size-full object-cover", !got && !isNext && "opacity-60 grayscale")} />
+                    ) : (
+                      <Gift className={cn("size-6", got ? "text-gold" : isNext ? "text-forest" : "text-faint")} strokeWidth={1.75} aria-hidden />
+                    )}
+                    {got && (
+                      <span className="absolute inset-x-0 bottom-0 bg-gold py-0.5 text-[9px] font-bold uppercase tracking-wider text-midnight">Earned</span>
+                    )}
+                  </span>
+                  <span className="font-mono text-xs font-bold text-navy tabular">{m.at} pickups</span>
+                  <span className={cn("max-w-[14ch] text-[13px] leading-snug", got || isNext ? "text-ink" : "text-muted")}>{m.gift}</span>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+        <p className="text-xs text-faint">Counts completed pickups. When you reach a gift, we call you to send it.</p>
       </div>
 
       <a

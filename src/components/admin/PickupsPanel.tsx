@@ -4,6 +4,7 @@
 // Every dealer covering the pincode is told about a new pickup; the first to accept takes it.
 // Waiting pickups also list those dealers with a one-tap WhatsApp message (wa.me can't send by itself).
 // One still waiting after an hour is flagged so the team can call a dealer.
+import { ScrapStrip } from "@/components/site/ScrapPhoto";
 import { Eye, MapPin, MessageCircle, Phone, Truck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { alertText, FIRST_PICK_MINUTES, placeLabel, whatsappLink } from "@/lib/dealer-alert";
@@ -105,6 +106,7 @@ export function PickupsPanel({ version }: { version: number }) {
                   <MapPin className="size-3.5" aria-hidden /> Map pin
                 </a>
               )}
+              <ScrapStrip text={p.customer_note} />
               {p.customer_note && <p className="text-ink">{p.customer_note}</p>}
               {p.preferred_vendor_id && p.status === "requested" && (
                 <p className="text-xs font-semibold text-forest">Asked for the same dealer: {p.preferred?.business_name || "last dealer"} (first {FIRST_PICK_MINUTES} min)</p>

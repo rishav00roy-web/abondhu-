@@ -3,11 +3,11 @@
  * Lios Lab pays for these (Abondhu earns nothing per pickup), and the team sends each gift by hand.
  * Gift names are placeholders until Rishav picks the real ones.
  */
-export const MILESTONES = [
-  { at: 10, gift: "Cloth shopping bag set" },
-  { at: 20, gift: "Steel water bottle" },
-  { at: 30, gift: "Home compost kit" },
-] as const;
+export const MILESTONES: readonly { at: number; gift: string; photo: string | null }[] = [
+  { at: 10, gift: "Cloth shopping bag set", photo: null },
+  { at: 20, gift: "Steel water bottle", photo: null },
+  { at: 30, gift: "Home compost kit", photo: "/compost-kit.webp" },
+];
 
 /** Where a customer stands: milestones reached, the next one and how many pickups to go (null once all are reached). */
 export function standing(done: number) {
