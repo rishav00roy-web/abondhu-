@@ -1,10 +1,11 @@
 "use client";
 
 import { animate, useInView, useMotionValue, useMotionValueEvent } from "framer-motion";
-import { Laptop, Milk, Newspaper, Package, Refrigerator, Wrench, type LucideIcon } from "lucide-react";
+import { ArrowRight, Laptop, Milk, Newspaper, Package, Refrigerator, Wrench, type LucideIcon } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Scale3D } from "@/components/scale/Scale3D";
-import { BUY, maskRate, SHOW_RATES } from "@/lib/site-data";
+import { BUY, maskRate, RATE_LIST, SHOW_RATES } from "@/lib/site-data";
 import { useReducedSafe } from "@/lib/use-reduced";
 import { cn, inr } from "@/lib/utils";
 import { Stagger, StaggerItem } from "./motion";
@@ -105,6 +106,11 @@ export function WhatWeBuy() {
             );
           })}
         </Stagger>
+        <p className="mt-6 text-center">
+          <Link href="/rates" className="inline-flex items-center gap-2 border-b-2 border-gold pb-1 text-xs font-bold uppercase tracking-[0.15em] text-forest hover:text-navy">
+            See all {RATE_LIST.reduce((n, s) => n + s.items.length, 0)} rates <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        </p>
       </Container>
     </section>
   );

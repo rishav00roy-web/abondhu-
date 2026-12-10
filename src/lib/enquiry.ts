@@ -1,7 +1,7 @@
 // Bulk and regular pickup requests from businesses and housing societies (/business, /societies).
 // Plain functions with no imports, so they run on the server, in the browser and in `npm test`.
 
-export type EnquiryKind = "business" | "society" | "contact";
+export type EnquiryKind = "business" | "society" | "contact" | "vehicle";
 
 export const FREQUENCIES = [
   ["once", "Just once"],
@@ -13,6 +13,9 @@ export type Frequency = (typeof FREQUENCIES)[number][0];
 
 /** Pickup days, the same as the working hours (no Sundays). */
 export const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
+
+/** Vehicles for scrapping (/vehicle). The request keeps the registration number in org_name and this in org_type. */
+export const VEHICLE_TYPES = ["Scooter or bike", "Car", "Auto-rickshaw", "Truck, bus or tractor", "Other"] as const;
 
 export const BUSINESS_TYPES = ["Shop", "Office", "Hotel or restaurant", "School or college", "Tea estate", "Factory or warehouse", "Other"] as const;
 
@@ -42,7 +45,7 @@ const text = (v: unknown, max: number): string | null => {
  * The database checks the same limits again (migration 20261209120000_enquiries.sql).
  */
 export function checkEnquiry(raw: Record<string, unknown>): { ok: true; value: Enquiry } | { ok: false; field: string } {
-  const kind = raw.kind === "business" || raw.kind === "society" || raw.kind === "contact" ? raw.kind : null;
+  const kind = raw.kind === "business" || raw.kind === "society" || raw.kind === "contact" || raw.kind === "vehicle" ? raw.kind : null;
   if (!kind) return { ok: false, field: "kind" };
   const name = text(raw.name, 100);
   if (!name) return { ok: false, field: "name" };
@@ -60,6 +63,14 @@ export function checkEnquiry(raw: Record<string, unknown>): { ok: true; value: E
   if (!org_name) return { ok: false, field: "org_name" };
   const pincode = String(raw.pincode ?? "").trim();
   if (!/^[1-9]\d{5}$/.test(pincode)) return { ok: false, field: "pincode" };
+  if (kind === "vehicle") {
+    const org_type = (VEHICLE_TYPES as readonly string[]).find((t) => t === raw.org_type);
+    if (!org_type) return { ok: false, field: "org_type" };
+    return {
+      ok: true,
+      value: { kind, name, phone: "+91" + digits, org_name: org_name.toUpperCase(), org_type, homes: null, pincode, address: text(raw.address, 300), frequency: null, preferred_day: null, note: text(raw.note, 500) },
+    };
+  }
   const frequency = FREQUENCIES.find(([f]) => f === raw.frequency)?.[0];
   if (!frequency) return { ok: false, field: "frequency" };
 
@@ -95,6 +106,14 @@ export function enquiryEmail(e: Enquiry, siteUrl: string): { subject: string; te
     return {
       subject: `New message from ${e.name}`,
       text: [`From: ${e.name}, ${e.phone}`, "", e.note ?? "", "", `See it on ${siteUrl}/admin`].join("\n"),
+    };
+  }
+  if (e.kind === "vehicle") {
+    return {
+      subject: `New vehicle scrapping request: ${e.org_type}, ${e.org_name}`,
+      text: [`Vehicle: ${e.org_type}, registration ${e.org_name}`, `Contact: ${e.name}, ${e.phone}`, `Where: ${e.address ? e.address + ", " : ""}${e.pincode ?? ""}`, e.note ? `Note: ${e.note}` : "", "", `See it on ${siteUrl}/admin`]
+        .filter((l, i, a) => l !== "" || a[i - 1] !== "")
+        .join("\n"),
     };
   }
   const who = e.kind === "society" ? "Society" : "Business";

@@ -2,7 +2,7 @@
 
 import { ArrowRight, CheckCircle2, LoaderCircle } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import { BUSINESS_TYPES, type EnquiryKind, FREQUENCIES, WEEKDAYS } from "@/lib/enquiry";
+import { BUSINESS_TYPES, type EnquiryKind, FREQUENCIES, VEHICLE_TYPES, WEEKDAYS } from "@/lib/enquiry";
 import { cn } from "@/lib/utils";
 import { btn } from "./ui";
 
@@ -18,12 +18,14 @@ const FIX: Record<string, string> = {
   homes: "Enter the number of homes, or leave it empty.",
   note: "Please write your message.",
   frequency: "Please choose how often.",
+  org_type: "Please choose the kind of vehicle.",
 };
 
 /** One short form for both businesses and societies. Saved for the admin, who calls back. */
 export function EnquiryForm({ kind }: { kind: EnquiryKind }) {
   const society = kind === "society";
   const contact = kind === "contact";
+  const vehicle = kind === "vehicle";
   const [frequency, setFrequency] = useState<string>(society ? "monthly" : "once");
   const [bad, setBad] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -57,7 +59,7 @@ export function EnquiryForm({ kind }: { kind: EnquiryKind }) {
         <CheckCircle2 className="size-8 text-forest" aria-hidden />
         <p className="font-serif text-2xl text-navy">Thank you. We have your {contact ? "message" : "request"}.</p>
         <p className="max-w-[48ch] text-[15px] font-light leading-relaxed text-muted">
-          {contact ? "We will call or message you back within one working day." : <>We will call you within one working day to agree a {society ? "pickup day" : "pickup"} and match you with a verified dealer near you.
+          {contact ? "We will call or message you back within one working day." : vehicle ? "We will call you within one working day with the next steps and the papers needed." : <>We will call you within one working day to agree a {society ? "pickup day" : "pickup"} and match you with a verified dealer near you.
           Outside Jorhat, we keep your request and call you as soon as dealers in your area join.</>}
         </p>
       </div>
@@ -93,8 +95,8 @@ export function EnquiryForm({ kind }: { kind: EnquiryKind }) {
       ) : (
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="grid gap-2">
-            <label htmlFor="enq-org_name" className={label}>{society ? "Society or township" : "Business name"}</label>
-            <input {...props("org_name")} maxLength={120} autoComplete="organization" placeholder={society ? "Green Park Apartments" : "Das Traders"} />
+            <label htmlFor="enq-org_name" className={label}>{vehicle ? "Registration number" : society ? "Society or township" : "Business name"}</label>
+            <input {...props("org_name")} maxLength={120} autoComplete={vehicle ? "off" : "organization"} placeholder={vehicle ? "AS03 AB 1234" : society ? "Green Park Apartments" : "Das Traders"} />
           </div>
           {society ? (
             <div className="grid gap-2">
@@ -103,9 +105,9 @@ export function EnquiryForm({ kind }: { kind: EnquiryKind }) {
             </div>
           ) : (
             <div className="grid gap-2">
-              <label htmlFor="enq-org_type" className={label}>Type</label>
-              <select {...props("org_type")} defaultValue={BUSINESS_TYPES[0]}>
-                {BUSINESS_TYPES.map((t) => <option key={t}>{t}</option>)}
+              <label htmlFor="enq-org_type" className={label}>{vehicle ? "Vehicle" : "Type"}</label>
+              <select {...props("org_type")} defaultValue={vehicle ? VEHICLE_TYPES[0] : BUSINESS_TYPES[0]}>
+                {(vehicle ? VEHICLE_TYPES : BUSINESS_TYPES).map((t) => <option key={t}>{t}</option>)}
               </select>
             </div>
           )}
@@ -125,13 +127,13 @@ export function EnquiryForm({ kind }: { kind: EnquiryKind }) {
             <label htmlFor="enq-pincode" className={label}>Pincode</label>
             <input {...props("pincode")} inputMode="numeric" maxLength={6} autoComplete="postal-code" placeholder="785001" />
           </div>
-          <div className="grid gap-2">
+          {!vehicle && <div className="grid gap-2">
             <label htmlFor="enq-frequency" className={label}>How often</label>
             <select {...props("frequency")} value={frequency} onChange={(e) => setFrequency(e.target.value)}>
               {FREQUENCIES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
-          </div>
-          {frequency !== "once" && (
+          </div>}
+          {!vehicle && frequency !== "once" && (
             <div className="grid gap-2">
               <label htmlFor="enq-preferred_day" className={label}>Best day</label>
               <select {...props("preferred_day")} defaultValue="Saturday">
@@ -140,8 +142,8 @@ export function EnquiryForm({ kind }: { kind: EnquiryKind }) {
             </div>
           )}
           <div className="grid gap-2 sm:col-span-2">
-            <label htmlFor="enq-note" className={label}>What scrap, and about how much <span className="font-normal normal-case tracking-normal text-muted">(optional)</span></label>
-            <textarea {...props("note")} rows={3} maxLength={500} className={cn(field, "h-auto py-3")} placeholder={society ? "Newspaper, cartons and bottles from every floor" : "Cartons and plastic, about 200 kg a month"} />
+            <label htmlFor="enq-note" className={label}>{vehicle ? "Model, year and condition" : "What scrap, and about how much"} <span className="font-normal normal-case tracking-normal text-muted">(optional)</span></label>
+            <textarea {...props("note")} rows={3} maxLength={500} className={cn(field, "h-auto py-3")} placeholder={vehicle ? "Maruti 800, 2004, not running" : society ? "Newspaper, cartons and bottles from every floor" : "Cartons and plastic, about 200 kg a month"} />
           </div>
         </div>
       )}

@@ -6,6 +6,8 @@ import { BUY, COMPANY, CONTACT_EMAIL, FAQS, HOURS, PHONE, SHOW_RATES, SITE_URL, 
 export const PAGES: { path: string; title: string; about: string }[] = [
   { path: "/", title: "Home", about: "What Abondhu is, how a pickup works, what dealers buy, booking, FAQ" },
   { path: "/about", title: "About and contact", about: "Who runs Abondhu and how to reach us" },
+  { path: "/rates", title: "Typical dealer rates", about: "What scrap dealers usually pay per kg or per piece for paper, metal, plastic, e-waste and appliances" },
+  { path: "/vehicle", title: "Scrap your old vehicle", about: "Request form to scrap an old bike, scooter, car or truck; the team calls back with next steps" },
   { path: "/waste-guide", title: "Know your waste", about: "How to sort home waste: what a scrap dealer buys, what to compost, what goes to the town collector" },
   { path: "/contact", title: "Contact", about: "Phone, WhatsApp, email, hours and a message form" },
   { path: "/business", title: "For businesses", about: "Bulk or regular scrap pickups for shops, offices, hotels, schools and tea estates, with a request form" },

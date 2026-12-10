@@ -1,20 +1,103 @@
 type Unit = "kg" | "pc";
 
-/** Home page rates (cards and scale) stay blurred until real dealer rates are confirmed. Set true to show them. */
-export const SHOW_RATES = false;
+/** Show rates on the home page (cards and scale). Set false to blur them again. */
+export const SHOW_RATES = true;
 
 /** Same-width stand-in for a hidden rate, so the real number never reaches the page: 12 → 88, 250 → 888. */
 export const maskRate = (n: number) => Number(String(Math.round(n)).replace(/\d/g, "8"));
 
 /** What dealers buy, with sample starting rates (Jorhat for now). */
 export const BUY: { id: string; name: string; price: number; unit: Unit; examples: string }[] = [
-  { id: "paper", name: "Newspaper and books", price: 12, unit: "kg", examples: "Papers, copies, magazines" },
-  { id: "cardboard", name: "Cardboard", price: 10, unit: "kg", examples: "Cartons and boxes" },
-  { id: "metal", name: "Iron, steel and cans", price: 28, unit: "kg", examples: "Utensils, rods, tins" },
-  { id: "plastic", name: "Plastic bottles", price: 12, unit: "kg", examples: "PET and hard plastic" },
-  { id: "ewaste", name: "Phones and laptops", price: 250, unit: "pc", examples: "Working or not" },
-  { id: "appliance", name: "Fridges, ACs, washers", price: 900, unit: "pc", examples: "Any condition" },
+  { id: "paper", name: "Newspaper and books", price: 13, unit: "kg", examples: "Papers, copies, magazines" },
+  { id: "cardboard", name: "Cardboard", price: 11, unit: "kg", examples: "Cartons and boxes" },
+  { id: "metal", name: "Iron, steel and cans", price: 25, unit: "kg", examples: "Utensils, rods, tins" },
+  { id: "plastic", name: "Plastic bottles", price: 25, unit: "kg", examples: "PET bottles" },
+  { id: "ewaste", name: "Laptops and computers", price: 200, unit: "pc", examples: "Working or not" },
+  { id: "appliance", name: "Fridges, ACs, washers", price: 300, unit: "pc", examples: "Any condition" },
 ];
+
+/**
+ * Full list on /rates: typical rates dealers pay, by kind. Abondhu does not buy scrap; the dealer agrees the rate at the door.
+ * Starting figures are a market reference (Dec 2026); replace them with Jorhat dealers' own rates as they come in.
+ */
+export const RATE_LIST: { id: string; title: string; items: { name: string; price: number; unit: Unit }[] }[] = [
+  {
+    id: "paper",
+    title: "Paper",
+    items: [
+      { name: "Newspaper", price: 13, unit: "kg" },
+      { name: "Cardboard boxes and cartons", price: 11, unit: "kg" },
+      { name: "Books", price: 12, unit: "kg" },
+      { name: "Copies and notebooks", price: 12, unit: "kg" },
+      { name: "Office and white paper", price: 12, unit: "kg" },
+      { name: "Magazines", price: 10, unit: "kg" },
+      { name: "Juice and milk cartons", price: 5, unit: "kg" },
+      { name: "Grey board", price: 3, unit: "kg" },
+    ],
+  },
+  {
+    id: "metal",
+    title: "Metal",
+    items: [
+      { name: "Iron", price: 25, unit: "kg" },
+      { name: "Steel utensils", price: 45, unit: "kg" },
+      { name: "Tin", price: 20, unit: "kg" },
+      { name: "Aluminium", price: 150, unit: "kg" },
+      { name: "Aluminium cans", price: 120, unit: "kg" },
+      { name: "Brass", price: 450, unit: "kg" },
+      { name: "Copper", price: 600, unit: "kg" },
+    ],
+  },
+  {
+    id: "plastic",
+    title: "Plastic",
+    items: [
+      { name: "PET bottles", price: 25, unit: "kg" },
+      { name: "Plastic or fibre cooler body", price: 10, unit: "kg" },
+      { name: "Polythene bags", price: 4, unit: "kg" },
+    ],
+  },
+  {
+    id: "ewaste",
+    title: "E-waste",
+    items: [
+      { name: "Laptop", price: 200, unit: "pc" },
+      { name: "Desktop CPU", price: 250, unit: "pc" },
+      { name: "Printer", price: 150, unit: "pc" },
+      { name: "Old TV (CRT)", price: 100, unit: "pc" },
+      { name: "Flat TV or monitor (LCD/LED)", price: 55, unit: "pc" },
+      { name: "UPS with battery", price: 200, unit: "pc" },
+      { name: "Inverter battery", price: 80, unit: "kg" },
+      { name: "Mixed small e-waste", price: 15, unit: "kg" },
+    ],
+  },
+  {
+    id: "appliances",
+    title: "Appliances",
+    items: [
+      { name: "AC, 1 ton", price: 2000, unit: "pc" },
+      { name: "AC, 1.5 ton", price: 2500, unit: "pc" },
+      { name: "AC, 2 ton", price: 3000, unit: "pc" },
+      { name: "Fridge, single door", price: 300, unit: "pc" },
+      { name: "Fridge, double door", price: 400, unit: "pc" },
+      { name: "Washing machine", price: 400, unit: "pc" },
+      { name: "Microwave", price: 150, unit: "pc" },
+      { name: "Geyser", price: 50, unit: "pc" },
+      { name: "Metal cooler body", price: 15, unit: "kg" },
+    ],
+  },
+  {
+    id: "other",
+    title: "Other",
+    items: [
+      { name: "Tyres", price: 8, unit: "kg" },
+      { name: "Glass bottles", price: 1, unit: "kg" },
+    ],
+  },
+];
+
+/** Loads above this get a better rate: businesses and societies ask for a quote. */
+export const BULK_KG = 500;
 
 /**
  * Bookings are open in Jorhat only for now. Each locality with the pincodes its addresses use

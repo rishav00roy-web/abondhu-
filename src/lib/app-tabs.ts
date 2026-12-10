@@ -1,7 +1,7 @@
 /** Tabs of the phone bottom bar. `hash` marks a tab that points at one section of its page. */
 export const TABS = [
   { href: "/", label: "Home" },
-  { href: "/#rates", label: "Rates", hash: "#rates" },
+  { href: "/rates", label: "Rates" },
   { href: "/account#pickups", label: "My pickups", hash: "#pickups" },
   { href: "/account", label: "Account" },
 ] as const satisfies readonly { href: string; label: string; hash?: string }[];

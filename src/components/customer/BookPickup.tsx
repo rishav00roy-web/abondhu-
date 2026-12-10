@@ -15,6 +15,7 @@ import { FIRST_PICK_MINUTES } from "@/lib/dealer-alert";
 import { useAction } from "@/lib/use-action";
 import { applyPick, isPoint } from "@/lib/map-pick";
 import { type Found, MapPicker, type Point } from "./MapPicker";
+import { MyRewards } from "./MyRewards";
 import { PriceEstimate } from "./PriceEstimate";
 import { cn, EASE_OUT } from "@/lib/utils";
 
@@ -394,6 +395,8 @@ export function BookPickup() {
           </ul>
         )}
       </section>
+
+      <MyRewards />
     </div>
   );
 }
