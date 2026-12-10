@@ -2,6 +2,8 @@
 
 // Admin: bulk and regular pickup requests from businesses and housing societies (/business, /societies).
 // The team calls back, agrees a day and arranges a dealer, then marks the request done.
+import { ScrapStrip, ScrapThumb } from "@/components/site/ScrapPhoto";
+import { VEHICLE_PHOTO } from "@/lib/site-data";
 import { Building2, Check, Phone } from "lucide-react";
 import { useEffect, useState } from "react";
 import { scheduleLabel } from "@/lib/enquiry";
@@ -78,6 +80,7 @@ export function EnquiriesPanel({ version }: { version: number }) {
               </a>
               {e.pincode && <p className="text-muted">{e.address ? `${e.address}, ` : ""}{e.pincode}</p>}
               {e.frequency && <p className="font-semibold text-navy">{scheduleLabel(e)}</p>}
+              {e.kind === "vehicle" && e.org_type && VEHICLE_PHOTO[e.org_type] ? <ScrapThumb src={VEHICLE_PHOTO[e.org_type]} className="size-16" /> : <ScrapStrip text={e.note} />}
               {e.note && <p className="text-ink">{e.note}</p>}
               <button
                 type="button"

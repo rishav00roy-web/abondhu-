@@ -121,6 +121,23 @@ export const TILE_PHOTO: Record<string, string> = {
   "Old phones, laptops and TVs": "tile-phones-tvs",
 };
 
+/** Booking kind to its photo, for every form and list that shows picked scrap. Mixed and Other have none. */
+export const KIND_PHOTO: Record<string, string> = { ...TILE_PHOTO, "Old appliances (fridge, AC, cooler, washing machine)": "fridge-double-door" };
+
+/** "/scrap/<name>.webp" for a booking kind, or null when it has no photo. */
+export const scrapPhoto = (kind: string) => (KIND_PHOTO[kind] ? `/scrap/${KIND_PHOTO[kind]}.webp` : null);
+
+/** The booking kinds named in a saved note ("Plastic, about 4 kg; ..."), in list order. */
+export const kindsIn = (text: string | null | undefined) => (text ? Object.keys(KIND_PHOTO).filter((k) => text.includes(k)) : []);
+
+/** Vehicle request type to its photo. */
+export const VEHICLE_PHOTO: Record<string, string> = {
+  "Scooter or bike": "/scrap/vehicle-motorbike.webp",
+  Car: "/scrap/vehicle-hatchback.webp",
+  "Auto-rickshaw": "/scrap/vehicle-auto.webp",
+  "Truck, bus or tractor": "/scrap/vehicle-cargo.webp",
+};
+
 /** Loads above this get a better rate: businesses and societies ask for a quote. */
 export const BULK_KG = 500;
 
