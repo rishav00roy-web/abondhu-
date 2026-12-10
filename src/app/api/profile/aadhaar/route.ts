@@ -1,6 +1,6 @@
 import { digitsOnly, isValidAadhaar } from "@/lib/aadhaar";
 import { encryptAadhaar } from "@/lib/server/aadhaar-crypto";
-import { errorResponse, HttpError, requireUser, supabaseAdmin } from "@/lib/server/supabase-admin";
+import { errorResponse, HttpError, requireNoOpenPickup, requireUser, supabaseAdmin } from "@/lib/server/supabase-admin";
 
 export const runtime = "nodejs";
 
@@ -8,6 +8,7 @@ export const runtime = "nodejs";
 export async function POST(req: Request) {
   try {
     const user = await requireUser(req);
+    await requireNoOpenPickup(user.id);
     const { aadhaar, consent } = (await req.json()) as { aadhaar?: string; consent?: boolean };
     const digits = digitsOnly(aadhaar ?? "");
     if (!consent) throw new HttpError(400, "Please tick the box to agree before saving your Aadhaar.");
@@ -34,6 +35,7 @@ export async function POST(req: Request) {
 export async function DELETE(req: Request) {
   try {
     const user = await requireUser(req);
+    await requireNoOpenPickup(user.id);
     const db = supabaseAdmin();
     const vault = await db.from("customer_aadhaar_vault").delete().eq("profile_id", user.id);
     if (vault.error) throw vault.error;

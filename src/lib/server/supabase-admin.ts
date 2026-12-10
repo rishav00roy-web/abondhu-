@@ -74,6 +74,17 @@ export async function aadhaarTaken(hmac: string, vendorId?: string): Promise<boo
   return !!s.data || (!!v.data && v.data.vendor_id !== vendorId);
 }
 
+/** While a pickup is booked and not finished, the customer's details stay as they are (the database checks the same). */
+export async function requireNoOpenPickup(uid: string) {
+  const { count, error } = await supabaseAdmin()
+    .from("pickups")
+    .select("id", { count: "exact", head: true })
+    .eq("customer_id", uid)
+    .not("status", "in", "(completed,cancelled)");
+  if (error) throw error;
+  if (count) throw new HttpError(409, "You have a pickup booked. You can change your details after it is done or cancelled.");
+}
+
 export function errorResponse(e: unknown) {
   if (e instanceof HttpError) return Response.json({ error: e.message }, { status: e.status });
   console.error(e);

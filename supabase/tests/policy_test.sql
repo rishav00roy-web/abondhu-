@@ -304,8 +304,9 @@ select pg_temp.expect((select count(*) from public.profiles where id in ('000000
 
 -- ---------- Customer profile and Aadhaar (2026-12-10) ----------
 reset role;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000c9', 'c9@example.com');
 set local role authenticated;
-select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c1', true);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c9', true);
 update public.profiles set whatsapp = '+919811111111', date_of_birth = '1990-05-01', gender = 'female' where id = auth.uid();
 select pg_temp.expect((select gender from public.profiles where id = auth.uid()) = 'female', 'customer saves WhatsApp, date of birth and gender');
 select pg_temp.expect_error($$update public.profiles set whatsapp = '12345' where id = auth.uid()$$, 'a bad WhatsApp number is refused');
@@ -316,17 +317,33 @@ reset role;
 set local role service_role;
 select set_config('request.jwt.claim.sub', '', true);
 insert into public.customer_aadhaar_vault (profile_id, aadhaar_ciphertext, aadhaar_last4, consent_at)
-values ('00000000-0000-0000-0000-0000000000c1', 'v1:Y3VzdA==:eHl6', '5678', now());
+values ('00000000-0000-0000-0000-0000000000c9', 'v1:Y3VzdA==:eHl6', '5678', now());
 select pg_temp.expect_error($$insert into public.customer_aadhaar_vault (profile_id, aadhaar_ciphertext, aadhaar_last4, consent_at) values ('00000000-0000-0000-0000-0000000000c2', '2345 6789 0123', '0123', now())$$, 'a plain customer Aadhaar is refused');
 reset role;
 select pg_temp.expect(not exists (select 1 from public.audit_log where table_name = 'customer_aadhaar_vault' and new_data ? 'aadhaar_ciphertext'), 'audit log never copies a customer''s encrypted number');
 set local role authenticated;
-select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c1', true);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c9', true);
 select pg_temp.expect_error($$select * from public.customer_aadhaar_vault$$, 'a customer cannot read the vault, not even their own row');
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000b1', true);
-select pg_temp.expect((select count(*) from public.profiles where id = '00000000-0000-0000-0000-0000000000c1') = 0, 'a vendor cannot see a customer''s profile details');
+select pg_temp.expect((select count(*) from public.profiles where id = '00000000-0000-0000-0000-0000000000c9') = 0, 'a vendor cannot see a customer''s profile details');
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', true);
 select pg_temp.expect_error($$select * from public.customer_aadhaar_vault$$, 'even an admin cannot read the customer vault directly');
+
+-- Locked while a pickup is booked
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c9', true);
+insert into public.addresses (id, profile_id, line1, pincode) values ('00000000-0000-0000-0000-0000000000a9', auth.uid(), 'House 9, Gar-Ali', '785001');
+insert into public.pickups (id, customer_id, address_id, pincode, town_id)
+select '00000000-0000-0000-0000-0000000000f9', auth.uid(), '00000000-0000-0000-0000-0000000000a9', '785001', id from public.towns where name = 'Jorhat';
+select pg_temp.expect_error($$update public.profiles set full_name = 'Someone Else' where id = auth.uid()$$, 'details cannot change while a pickup is booked');
+select pg_temp.expect_error($$update public.profiles set whatsapp = '+919822222299' where id = auth.uid()$$, 'WhatsApp cannot change while a pickup is booked');
+update public.profiles set full_name = full_name where id = auth.uid();
+select pg_temp.expect(true, 'saving the same details again still works (booking a second pickup)');
+reset role;
+update public.pickups set status = 'cancelled' where id = '00000000-0000-0000-0000-0000000000f9';
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c9', true);
+update public.profiles set full_name = 'New Name' where id = auth.uid();
+select pg_temp.expect((select full_name from public.profiles where id = auth.uid()) = 'New Name', 'details can change again once the pickup is cancelled or done');
 reset role;
 rollback;
 \echo ALL POLICY CHECKS PASSED
