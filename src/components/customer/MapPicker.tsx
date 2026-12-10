@@ -132,7 +132,7 @@ export function MapPicker({ start, onPick }: { start: Point | null; onPick: (p: 
         type="button"
         onClick={locate}
         disabled={state !== "ready" || locating}
-        className={cn(btn.base, btn.quiet, "h-12 w-full sm:w-auto sm:justify-self-start")}
+        className={cn(btn.base, btn.quiet, "h-12! w-full sm:w-auto sm:justify-self-start")}
       >
         {locating ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Crosshair className="size-4" aria-hidden />} Use my location
       </button>

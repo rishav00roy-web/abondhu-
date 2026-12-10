@@ -87,9 +87,9 @@ export function Tile({ on, onClick, icon, label, row }: { on: boolean; onClick: 
       onClick={onClick}
       aria-pressed={on}
       className={cn(
-        "relative flex min-h-14 items-center gap-2 rounded-xl border-2 bg-white px-3 py-3 font-semibold transition-colors [&_svg]:size-6 [&_svg]:text-navy",
+        "relative flex min-h-14 items-center gap-2 rounded-xl border-2 px-3 py-3 font-semibold transition-colors [&_svg]:size-6 [&_svg]:text-navy",
         row ? "justify-start" : "flex-col justify-center text-center",
-        on ? "border-gold bg-[#FFF9E6] forced-colors:border-[Highlight] forced-colors:outline forced-colors:outline-2 forced-colors:outline-[Highlight]" : "border-line",
+        on ? "border-gold bg-[#FFF9E6] forced-colors:border-[Highlight] forced-colors:outline forced-colors:outline-2 forced-colors:outline-[Highlight]" : "border-line bg-white",
       )}
     >
       {icon && <span className="grid size-10 shrink-0 place-items-center rounded-full bg-sand">{icon}</span>}

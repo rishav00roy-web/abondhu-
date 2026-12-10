@@ -308,7 +308,7 @@ export function VendorSignup() {
             {t.otpSent} <b className="break-all text-ink">{f.byEmail ? f.email.trim() : `+91 ${f.phone}`}</b>
           </p>
           <input
-            className={cn(input, "h-16 text-center font-mono text-3xl tracking-[0.5em]")}
+            className={cn(input, "h-16 text-center font-mono text-3xl! tracking-[0.5em]")}
             inputMode="numeric"
             autoComplete="one-time-code"
             maxLength={6}

@@ -1,6 +1,11 @@
 import { clsx, type ClassValue } from "clsx";
 import type { CSSProperties } from "react";
 
+/**
+ * Joins class names. It does not merge clashes: given "p-4" and "p-0", the CSS file decides
+ * which wins, not the order here. Keep clashing classes in opposite branches of one ternary,
+ * or mark the override with ! (p-0!).
+ */
 export function cn(...inputs: ClassValue[]) {
   return clsx(inputs);
 }
