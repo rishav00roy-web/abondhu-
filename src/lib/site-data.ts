@@ -199,6 +199,10 @@ export const pinForArea = (area: string, pin: string) => {
   return !pins || pins.includes(pin) ? pin : pins[0];
 };
 
+/** The address line as saved: the area added at the end, unless it is "Elsewhere" or the line already names it. */
+export const withArea = (line: string, area: string) =>
+  area === OTHER_AREA || line.toLowerCase().includes(area.toLowerCase()) ? line : `${line}, ${area}`;
+
 /** The area a saved address line names. Booking adds it at the end (", Malow Ali"), so the last one named wins. */
 export function areaInLine(line: string): string | undefined {
   const text = line.toLowerCase();

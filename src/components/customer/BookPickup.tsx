@@ -10,7 +10,7 @@ import { btn } from "@/components/site/ui";
 import { ScrapSelect } from "@/components/site/ScrapPicker";
 import { dayLabel, isJorhatPin, isMobile, itemsLine, lastDealerFits, type LastDealer, MAX_ITEMS, OTHER_MAX, OTHER_SCRAP, pickupDays, pickupNote, readItems, scrapChoices, type ScrapItem, slotsFor, takeDraft, totalKg } from "@/lib/booking";
 import { readyPhoto } from "@/lib/shrink-photo";
-import { AREA_PINS, areaInLine, LOCALITIES, matchAreaPin, OTHER_AREA, pinForArea, SCRAP_ITEMS, toItemNames } from "@/lib/site-data";
+import { AREA_PINS, areaInLine, LOCALITIES, matchAreaPin, OTHER_AREA, pinForArea, SCRAP_ITEMS, toItemNames, withArea } from "@/lib/site-data";
 import { authedFetch, getSupabase, isNetworkError, NETWORK_ERR, postJson } from "@/lib/supabase";
 import { FIRST_PICK_MINUTES } from "@/lib/dealer-alert";
 import { useAction } from "@/lib/use-action";
@@ -20,9 +20,9 @@ import { MyRewards } from "./MyRewards";
 import { PriceEstimate } from "./PriceEstimate";
 import { cn, EASE_OUT } from "@/lib/utils";
 
-const field =
+export const field =
   "h-12 w-full rounded-sm border border-navy/15 bg-white px-3.5 text-base text-ink transition-colors duration-200 placeholder:text-faint hover:border-navy/40 focus:border-navy focus:outline-none focus:ring-2 focus:ring-gold/60 sm:text-[15px]";
-const label = "text-[11px] font-bold uppercase tracking-[0.15em] text-navy";
+export const label = "text-[11px] font-bold uppercase tracking-[0.15em] text-navy";
 
 const STATUS: Record<string, string> = {
   requested: "Booked",
@@ -201,7 +201,7 @@ export function BookPickup() {
       await sb!.from("profiles").update({ full_name: name }).eq("id", uid);
 
       // Reuse the last address when nothing changed, so repeat bookings don't pile up copies.
-      const fullLine = f.area === OTHER_AREA || line1.toLowerCase().includes(f.area.toLowerCase()) ? line1 : `${line1}, ${f.area}`;
+      const fullLine = withArea(line1, f.area);
       const samePoint = lastAddress?.point?.lat === f.point?.lat && lastAddress?.point?.lng === f.point?.lng;
       let addressId = lastAddress && lastAddress.line1 === fullLine && lastAddress.pincode === f.pin.trim() && samePoint ? lastAddress.id : null;
       if (!addressId) {
@@ -470,7 +470,7 @@ function SameDealer({ name, checked, onChange }: { name: string; checked: boolea
   );
 }
 
-function Field({ id, label: text, wide, children }: { id: string; label: string; wide?: boolean; children: React.ReactNode }) {
+export function Field({ id, label: text, wide, children }: { id: string; label: string; wide?: boolean; children: React.ReactNode }) {
   return (
     <div className={cn("grid gap-2", wide && "sm:col-span-2")}>
       <label htmlFor={id} className={label}>{text}</label>

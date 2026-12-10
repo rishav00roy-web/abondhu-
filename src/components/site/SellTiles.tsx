@@ -119,7 +119,8 @@ export function SellTiles({ photos = {} }: { photos?: Record<string, string> }) 
               value={p.pin}
               onChange={(e) => setP({ pin: e.target.value.replace(/\D/g, ""), result: null, busy: false })}
               aria-describedby="pin-check-result"
-              className="h-11 min-w-0 flex-1 rounded-sm border border-navy/15 bg-white px-3 text-base text-ink focus:border-navy focus:outline-none focus:ring-2 focus:ring-gold/60"
+              // w-0: a text box is about 250px wide by default, which pushed the page past the screen on phones narrower than 393px.
+              className="h-11 w-0 flex-1 rounded-sm border border-navy/15 bg-white px-3 text-base text-ink focus:border-navy focus:outline-none focus:ring-2 focus:ring-gold/60"
             />
             <button type="submit" disabled={p.busy || p.pin.length !== 6} className="h-11 rounded-sm bg-navy px-4 text-xs font-bold uppercase tracking-[0.12em] text-white disabled:opacity-50">
               {p.busy ? <LoaderCircle className="size-4 animate-spin" aria-label="Checking" /> : "Check"}

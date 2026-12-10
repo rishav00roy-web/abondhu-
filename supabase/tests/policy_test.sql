@@ -301,6 +301,32 @@ insert into auth.users (id, phone, phone_confirmed_at) values ('00000000-0000-00
 insert into auth.users (id, phone) values ('00000000-0000-0000-0000-0000000000c8', '447700900123');
 update auth.users set phone_confirmed_at = now() where id = '00000000-0000-0000-0000-0000000000c8';
 select pg_temp.expect((select count(*) from public.profiles where id in ('00000000-0000-0000-0000-0000000000c7', '00000000-0000-0000-0000-0000000000c8') and phone is null) = 2, 'non-Indian verified numbers log in without a phone on the profile');
+
+-- ---------- Customer profile and Aadhaar (2026-12-10) ----------
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c1', true);
+update public.profiles set whatsapp = '+919811111111', date_of_birth = '1990-05-01', gender = 'female' where id = auth.uid();
+select pg_temp.expect((select gender from public.profiles where id = auth.uid()) = 'female', 'customer saves WhatsApp, date of birth and gender');
+select pg_temp.expect_error($$update public.profiles set whatsapp = '12345' where id = auth.uid()$$, 'a bad WhatsApp number is refused');
+select pg_temp.expect_error($$update public.profiles set gender = 'robot' where id = auth.uid()$$, 'an unknown gender value is refused');
+select pg_temp.expect_error($$update public.profiles set aadhaar_last4 = '1234' where id = auth.uid()$$, 'a customer cannot write the Aadhaar digits themselves');
+select pg_temp.expect_error($$insert into public.customer_aadhaar_vault (profile_id, aadhaar_ciphertext, aadhaar_last4, consent_at) values (auth.uid(), 'v1:eA==', '1234', now())$$, 'a customer cannot write the vault from the browser');
+reset role;
+set local role service_role;
+select set_config('request.jwt.claim.sub', '', true);
+insert into public.customer_aadhaar_vault (profile_id, aadhaar_ciphertext, aadhaar_last4, consent_at)
+values ('00000000-0000-0000-0000-0000000000c1', 'v1:Y3VzdA==:eHl6', '5678', now());
+select pg_temp.expect_error($$insert into public.customer_aadhaar_vault (profile_id, aadhaar_ciphertext, aadhaar_last4, consent_at) values ('00000000-0000-0000-0000-0000000000c2', '2345 6789 0123', '0123', now())$$, 'a plain customer Aadhaar is refused');
+reset role;
+select pg_temp.expect(not exists (select 1 from public.audit_log where table_name = 'customer_aadhaar_vault' and new_data ? 'aadhaar_ciphertext'), 'audit log never copies a customer''s encrypted number');
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c1', true);
+select pg_temp.expect_error($$select * from public.customer_aadhaar_vault$$, 'a customer cannot read the vault, not even their own row');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000b1', true);
+select pg_temp.expect((select count(*) from public.profiles where id = '00000000-0000-0000-0000-0000000000c1') = 0, 'a vendor cannot see a customer''s profile details');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', true);
+select pg_temp.expect_error($$select * from public.customer_aadhaar_vault$$, 'even an admin cannot read the customer vault directly');
 reset role;
 rollback;
 \echo ALL POLICY CHECKS PASSED

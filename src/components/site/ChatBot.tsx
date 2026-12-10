@@ -138,9 +138,9 @@ export function ChatBot() {
         onClick={() => (open ? close() : setOpen(true))}
         aria-expanded={open}
         aria-label={open ? "Close chat" : `Chat with ${BOT_NAME}`}
-        className="fixed bottom-[calc(12px+var(--bar)+var(--lift)+env(safe-area-inset-bottom))] right-[max(12px,env(safe-area-inset-right))] z-40 grid size-14 place-items-center overflow-hidden rounded-full bg-navy text-gold shadow-xl ring-2 ring-gold transition-[background-color,transform] hover:scale-105 hover:bg-forest"
+        className="fixed bottom-[calc(12px+var(--bar)+var(--lift)+env(safe-area-inset-bottom))] right-[max(12px,env(safe-area-inset-right))] z-40 grid size-12 place-items-center overflow-hidden rounded-full bg-navy text-gold shadow-xl ring-2 ring-gold transition-[background-color,transform] hover:scale-105 hover:bg-forest sm:size-14"
       >
-        {open ? <X className="size-6" /> : <Image src="/bondhu.webp" alt="" width={56} height={56} className="size-14" />}
+        {open ? <X className="size-6" /> : <Image src="/bondhu.webp" alt="" width={56} height={56} className="size-full" />}
       </button>
     </>
   );
