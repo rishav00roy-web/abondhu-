@@ -51,7 +51,7 @@ export function RateList({ sections }: { sections: RateSection[] }) {
                       <p className="text-[15px] font-medium leading-snug text-ink">{r.name}</p>
                       <p className="font-mono text-[15px] font-bold text-navy tabular">
                         {inr(r.price)}
-                        <span className="font-normal text-faint"> /{r.unit === "kg" ? "kg" : "piece"}</span>
+                        <span className="font-sans text-sm font-normal text-faint">/{r.unit === "kg" ? "kg" : "piece"}</span>
                       </p>
                     </div>
                     <button

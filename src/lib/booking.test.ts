@@ -1,7 +1,7 @@
 // Run with `npm test` (Node's built-in test runner reads TypeScript directly).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { AREA_PINS, areaInLine, matchAreaPin, OTHER_AREA, pinForArea } from "./site-data.ts";
+import { AREA_PINS, areaInLine, matchAreaPin, OTHER_AREA, pinForArea, withArea } from "./site-data.ts";
 import { cleanKinds, dayLabel, estimatePrice, isJorhatPin, isMobile, parseKg, pickupDays, pickupNote, photoName, photoWhich, readItems, SCRAP_TYPES, scrapChoices, sortPhotos, slotsFor, totalKg, itemsLine, lastDealerFits } from "./booking.ts";
 
 const now = new Date(2026, 10, 10, 21, 0); // Tue 10 Nov 2026, 9 pm
@@ -125,6 +125,11 @@ test("area pincodes: the pincode follows the area, and saved addresses reopen on
   assert.deepEqual(matchAreaPin("Gar-Ali", ""), { area: "Gar-Ali", pin: "785001" });
   assert.deepEqual(matchAreaPin("Kenduguri", "785010"), { area: "Kenduguri", pin: "785010" });
   assert.deepEqual(matchAreaPin("Gar-Ali", "785014"), { area: OTHER_AREA, pin: "785014" });
+
+  assert.equal(withArea("House 4", "Malow Ali"), "House 4, Malow Ali");
+  assert.equal(withArea("House 4, malow ali", "Malow Ali"), "House 4, malow ali"); // already named
+  assert.equal(withArea("House 4, Bamun Gaon", OTHER_AREA), "House 4, Bamun Gaon");
+  assert.equal(areaInLine(withArea("House 4", "Tarajan")), "Tarajan"); // a saved line reads back to its area
 });
 
 test("scrapChoices hides kinds other rows picked, but Other stays", () => {

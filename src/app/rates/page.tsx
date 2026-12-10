@@ -44,7 +44,7 @@ export default function RatesPage() {
             </p>
           </div>
 
-          <nav aria-label="Kinds of scrap" className="-mx-1 mt-8 flex gap-2 overflow-x-auto px-1 py-2 [scrollbar-width:none]">
+          <nav aria-label="Kinds of scrap" className="mt-8 flex flex-wrap gap-2 py-2">
             {RATE_LIST.map((s) => (
               <a key={s.id} href={`#${s.id}`} className="shrink-0 rounded-full border border-navy/15 bg-white px-4 py-2 text-sm font-semibold text-navy transition-colors hover:border-navy">
                 {s.title}

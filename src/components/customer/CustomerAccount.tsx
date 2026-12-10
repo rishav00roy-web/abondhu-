@@ -9,13 +9,10 @@ import { isMobile } from "@/lib/booking";
 import { SMS_READY } from "@/lib/sms";
 import { getSupabase } from "@/lib/supabase";
 import { useAction } from "@/lib/use-action";
-import { BookPickup } from "./BookPickup";
+import { BookPickup, field, label } from "./BookPickup";
 import { GoogleButton } from "./GoogleButton";
+import { Profile } from "./Profile";
 import { cn } from "@/lib/utils";
-
-const field =
-  "h-12 w-full rounded-sm border border-navy/15 bg-white px-3.5 text-base text-ink transition-colors duration-200 placeholder:text-faint hover:border-navy/40 focus:border-navy focus:outline-none focus:ring-2 focus:ring-gold/60";
-const label = "text-[11px] font-bold uppercase tracking-[0.15em] text-navy";
 
 type Role = "customer" | "vendor" | "admin";
 interface Profile {
@@ -229,7 +226,10 @@ function Account({ session }: { session: Session }) {
     <div className="grid gap-8">
       <div className="grid gap-1">
         <h1 className="font-serif text-4xl text-navy">{first ? `Hello, ${first}` : "Hello"}</h1>
-        <p className="text-sm text-muted">{profile.email ?? profile.phone}</p>
+        <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted">
+          <span className="min-w-0 break-all">{profile.email ?? profile.phone}</span>
+          {profile.role === "customer" && <a href="#profile" className="font-semibold text-forest underline">Your profile</a>}
+        </p>
       </div>
 
       {profile.role !== "customer" && (
@@ -238,7 +238,12 @@ function Account({ session }: { session: Session }) {
         </Link>
       )}
 
-      {profile.role === "customer" && <BookPickup />}
+      {profile.role === "customer" && (
+        <>
+          <BookPickup />
+          <Profile session={session} />
+        </>
+      )}
 
       <button type="button" onClick={() => sb.auth.signOut()} className="inline-flex items-center justify-center gap-2 text-sm text-muted underline">
         <LogOut className="size-4" aria-hidden /> Log out
