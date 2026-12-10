@@ -78,23 +78,16 @@ export function Profile({ session }: { session: Session }) {
   const save = () =>
     run(async () => {
       const name = f.name.trim();
-      const phone = f.phone.replace(/\s/g, "");
       const whatsapp = f.whatsapp.replace(/\s/g, "");
       const line1 = f.line1.trim();
       const aadhaar = digitsOnly(f.aadhaar);
       if (name.length < 2) throw new Error("Please write your name.");
-      if (!saved?.phone && !isMobile(phone)) throw new Error("Enter a 10-digit mobile number starting with 6, 7, 8 or 9.");
       if (whatsapp && !isMobile(whatsapp)) throw new Error("Enter the WhatsApp number as 10 digits, starting with 6, 7, 8 or 9.");
       if (f.dob && (f.dob < "1900-01-01" || f.dob > new Date().toISOString().slice(0, 10))) throw new Error("Please check your date of birth.");
       if (line1 && line1.length < 5) throw new Error("Please write your house and street.");
       if (line1 && !isJorhatPin(f.pin)) throw new Error("Pickups are open in Jorhat for now. Enter a 6-digit pincode starting with 785.");
       if (aadhaar && !f.consent) throw new Error("Please tick the box to agree before saving your Aadhaar.");
 
-      if (!saved?.phone) {
-        await postJson("/api/vendor/contact", { phone }).catch((e: Error) => {
-          throw new Error(e.message === "phone_taken" ? "This mobile number is already used by another account." : e.message);
-        });
-      }
       const { error } = await sb
         .from("profiles")
         .update({ full_name: name, whatsapp: whatsapp ? "+91" + whatsapp : null, date_of_birth: f.dob || null, gender: f.gender || null })
@@ -135,7 +128,7 @@ export function Profile({ session }: { session: Session }) {
     >
       <div className="grid gap-1">
         <h2 className="font-serif text-3xl text-navy">Your profile</h2>
-        <p className="text-sm text-muted">Saved details fill in your next booking. Only your name and phone are needed.</p>
+        <p className="text-sm text-muted">Saved details fill in your next booking.</p>
       </div>
       {saved.locked && (
         <p role="status" className="flex items-start gap-2 rounded-sm bg-[#FFF9E6] p-3 text-sm text-navy ring-1 ring-gold">
@@ -151,24 +144,23 @@ export function Profile({ session }: { session: Session }) {
           <div className="flex gap-2">
           <input
             id="pf-phone"
-            className={cn(field, "flex-1", saved.phone && "bg-sunk! text-muted")}
+            className={cn(field, "flex-1 bg-sunk! text-muted")}
             size={1} // with flex-1: lets the box shrink beside the Change button on small phones
             type="tel"
             inputMode="tel"
             autoComplete="tel-national"
             placeholder="98640 12345"
             maxLength={11}
-            readOnly={!!saved.phone}
+            readOnly
             value={f.phone}
-            onChange={(e) => set("phone", e.target.value.replace(/[^\d ]/g, ""))}
           />
-          {saved.phone && saved.email && <ChangeButton onClick={() => setChanging("phone")} />}
+          {saved.email && <ChangeButton text={saved.phone ? "Change" : "Add"} onClick={() => setChanging("phone")} />}
           </div>
         </Field>
         <Field id="pf-email" label="Email">
           <div className="flex gap-2">
           <input id="pf-email" className={cn(field, "flex-1 bg-sunk! text-muted")} size={1} type="email" readOnly value={saved.email ?? ""} placeholder="Not added" />
-          {saved.email && <ChangeButton onClick={() => setChanging("email")} />}
+          {saved.email && <ChangeButton text="Change" onClick={() => setChanging("email")} />}
           </div>
         </Field>
         {changing && saved.email && (
@@ -264,10 +256,10 @@ export function Profile({ session }: { session: Session }) {
   );
 }
 
-function ChangeButton({ onClick }: { onClick: () => void }) {
+function ChangeButton({ text, onClick }: { text: string; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className="h-12 shrink-0 rounded-sm border border-navy/20 px-3 text-xs font-bold uppercase tracking-[0.1em] text-navy hover:border-navy disabled:opacity-50">
-      Change
+      {text}
     </button>
   );
 }
@@ -310,7 +302,7 @@ function ChangeContact({ kind, registered, onClose, onDone }: { kind: "phone" | 
 
   return (
     <div className="grid gap-3 rounded-sm border border-navy/15 bg-sunk p-4 sm:col-span-2">
-      <p className="text-sm font-semibold text-navy">{kind === "phone" ? "Change your mobile number" : "Change your email"}</p>
+      <p className="text-sm font-semibold text-navy">{kind === "phone" ? "Your mobile number" : "Change your email"}</p>
       {!sent ? (
         <>
           <input

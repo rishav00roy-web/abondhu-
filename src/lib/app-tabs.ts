@@ -3,7 +3,7 @@ export const TABS = [
   { href: "/", label: "Home" },
   { href: "/rates", label: "Rates" },
   { href: "/account#pickups", label: "My pickups", hash: "#pickups" },
-  { href: "/account", label: "Account" },
+  { href: "/account/profile", label: "Account" },
 ] as const satisfies readonly { href: string; label: string; hash?: string }[];
 export type TabLabel = (typeof TABS)[number]["label"];
 

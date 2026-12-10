@@ -27,7 +27,7 @@ interface Profile {
  * Signed out: Google, or a 6-digit code by email (phone shows "Coming soon" until SMS_READY).
  * Signed in: customers book a pickup and see their pickups. Vendors and admins get a link to their own dashboards.
  */
-export function CustomerAccount() {
+export function CustomerAccount({ view = "book" }: { view?: "book" | "profile" }) {
   const sb = getSupabase();
   const [session, setSession] = useState<Session | null | undefined>(undefined);
 
@@ -44,7 +44,7 @@ export function CustomerAccount() {
       {sb && session ? (
         // Signed in: wider page so the booking form has room.
         <div className="mx-auto w-full max-w-3xl">
-          <Account session={session} />
+          <Account session={session} view={view} />
         </div>
       ) : (
         <div className="mx-auto w-full max-w-md rounded-xl border border-navy/10 bg-white p-6 shadow-xl shadow-navy/5 sm:p-8">
@@ -197,7 +197,7 @@ function Login() {
   );
 }
 
-function Account({ session }: { session: Session }) {
+function Account({ session, view }: { session: Session; view: "book" | "profile" }) {
   const sb = getSupabase()!;
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loadErr, setLoadErr] = useState("");
@@ -228,7 +228,7 @@ function Account({ session }: { session: Session }) {
         <h1 className="font-serif text-4xl text-navy">{first ? `Hello, ${first}` : "Hello"}</h1>
         <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted">
           <span className="min-w-0 break-all">{profile.email ?? profile.phone}</span>
-          {profile.role === "customer" && <a href="#profile" className="font-semibold text-forest underline">Your profile</a>}
+          {profile.role === "customer" && (view === "profile" ? <Link href="/account" className="font-semibold text-forest underline">Book a pickup</Link> : <Link href="/account/profile" className="font-semibold text-forest underline">Your profile</Link>)}
         </p>
       </div>
 
@@ -239,10 +239,7 @@ function Account({ session }: { session: Session }) {
       )}
 
       {profile.role === "customer" && (
-        <>
-          <BookPickup />
-          <Profile session={session} />
-        </>
+        view === "profile" ? <Profile session={session} /> : <BookPickup />
       )}
 
       <button type="button" onClick={() => sb.auth.signOut()} className="inline-flex items-center justify-center gap-2 text-sm text-muted underline">

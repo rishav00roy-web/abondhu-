@@ -6,7 +6,8 @@ test("activeTab lights the page tab, or its section tab when the hash matches", 
   assert.equal(activeTab("/", ""), "Home");
   assert.equal(activeTab("/rates", ""), "Rates");
   assert.equal(activeTab("/", "#faq"), "Home");
-  assert.equal(activeTab("/account", ""), "Account");
+  assert.equal(activeTab("/account/profile", ""), "Account");
+  assert.equal(activeTab("/account", ""), null); // the booking page
   assert.equal(activeTab("/account", "#pickups"), "My pickups");
   assert.equal(activeTab("/business", ""), null);
 });
