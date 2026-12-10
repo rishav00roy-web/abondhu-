@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { AREA_PINS, areaInLine, matchAreaPin, OTHER_AREA, pinForArea } from "./site-data.ts";
-import { dayLabel, estimatePrice, isJorhatPin, isMobile, parseKg, pickupDays, pickupNote, photoName, photoWhich, readItems, SCRAP_TYPES, scrapChoices, sortPhotos, slotsFor, totalKg, itemsLine, lastDealerFits } from "./booking.ts";
+import { cleanKinds, dayLabel, estimatePrice, isJorhatPin, isMobile, parseKg, pickupDays, pickupNote, photoName, photoWhich, readItems, SCRAP_TYPES, scrapChoices, sortPhotos, slotsFor, totalKg, itemsLine, lastDealerFits } from "./booking.ts";
 
 const now = new Date(2026, 10, 10, 21, 0); // Tue 10 Nov 2026, 9 pm
 
@@ -145,4 +145,10 @@ test("readItems refuses the same kind twice", () => {
   ]);
   assert.ok("error" in r && r.error.startsWith("Item 2:"));
   assert.ok("items" in readItems([{ scrap: "Other", other: "cooler", kg: "5" }, { scrap: "Other", other: "fan", kg: "3" }]));
+});
+
+test("cleanKinds keeps known tile kinds once, drops Other and junk", () => {
+  assert.deepEqual(cleanKinds(["Plastic", "Plastic", "Other", "<b>x</b>", 5, "Iron and steel"]), ["Plastic", "Iron and steel"]);
+  assert.deepEqual(cleanKinds("Plastic"), []);
+  assert.equal(cleanKinds([...SCRAP_TYPES, ...SCRAP_TYPES]).length, 6);
 });

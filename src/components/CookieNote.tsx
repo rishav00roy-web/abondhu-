@@ -29,7 +29,7 @@ export function CookieNote() {
   };
 
   return (
-    <div role="region" aria-label="Cookies" className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-xl items-center gap-3 rounded-lg bg-midnight px-4 py-3 text-sm text-white shadow-lg">
+    <div role="region" aria-label="Cookies" className="fixed inset-x-3 bottom-[calc(12px+var(--bar)+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-xl items-center gap-3 rounded-lg bg-midnight px-4 py-3 text-sm text-white shadow-lg">
       <p className="flex-1 leading-snug">
         We only use cookies that keep you logged in.{" "}
         <Link href="/privacy" className="text-gold underline">Privacy</Link>
