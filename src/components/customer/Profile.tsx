@@ -2,8 +2,10 @@
 
 // The customer's own details. Phone and email come from the login; the rest is optional and
 // pre-fills the booking form. Aadhaar goes to the server, which keeps it encrypted (see /api/profile/aadhaar).
+// Changing the registered phone or email needs a code sent to the registered email (/api/profile/contact).
+// Nothing can change while a pickup is booked; the database and the server check that too.
 import type { Session } from "@supabase/supabase-js";
-import { Check, Loader2, ShieldCheck } from "lucide-react";
+import { Check, Loader2, Lock, ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { btn } from "@/components/site/ui";
 import { digitsOnly, formatAadhaar } from "@/lib/aadhaar";
@@ -17,6 +19,7 @@ import { Field, field, label } from "./BookPickup";
 const GENDERS = [["female", "Female"], ["male", "Male"], ["other", "Other"], ["unsaid", "Prefer not to say"]] as const;
 
 interface Saved {
+  locked: boolean; // a pickup is booked and not finished
   phone: string | null;
   email: string | null;
   last4: string | null;
@@ -32,6 +35,7 @@ export function Profile({ session }: { session: Session }) {
   const [saved, setSaved] = useState<Saved | null>(null);
   const [f, setF] = useState(empty);
   const [done, setDone] = useState(false);
+  const [changing, setChanging] = useState<"phone" | "email" | null>(null);
   const { busy, err, run } = useAction();
   const set = <K extends keyof typeof empty>(k: K, v: (typeof empty)[K]) => {
     setDone(false);
@@ -39,13 +43,14 @@ export function Profile({ session }: { session: Session }) {
   };
 
   const load = useCallback(async () => {
-    const [p, a] = await Promise.all([
+    const [p, a, open] = await Promise.all([
       sb.from("profiles").select("full_name, phone, email, whatsapp, date_of_birth, gender, aadhaar_last4").eq("id", uid).single(),
       sb.from("addresses").select("line1, pincode").eq("profile_id", uid).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+      sb.from("pickups").select("id", { count: "exact", head: true }).eq("customer_id", uid).not("status", "in", "(completed,cancelled)"),
     ]);
     const d = p.data;
     const line = a.data?.line1 ?? "";
-    setSaved({ phone: d?.phone ?? null, email: d?.email ?? session.user.email ?? null, last4: d?.aadhaar_last4 ?? null, address: a.data ?? null });
+    setSaved({ locked: !!open.count, phone: d?.phone ?? null, email: d?.email ?? session.user.email ?? null, last4: d?.aadhaar_last4 ?? null, address: a.data ?? null });
     setF({
       ...empty,
       name: d?.full_name ?? "",
@@ -132,14 +137,22 @@ export function Profile({ session }: { session: Session }) {
         <h2 className="font-serif text-3xl text-navy">Your profile</h2>
         <p className="text-sm text-muted">Saved details fill in your next booking. Only your name and phone are needed.</p>
       </div>
-      <div className="grid gap-5 sm:grid-cols-2">
+      {saved.locked && (
+        <p role="status" className="flex items-start gap-2 rounded-sm bg-[#FFF9E6] p-3 text-sm text-navy ring-1 ring-gold">
+          <Lock className="mt-0.5 size-4 shrink-0" aria-hidden /> You have a pickup booked, so your details are locked. You can change them after it is done or cancelled.
+        </p>
+      )}
+      {/* min-w-0: a fieldset is otherwise as wide as its widest field, too wide for small phones */}
+      <fieldset disabled={saved.locked || busy} className="grid min-w-0 gap-5 sm:grid-cols-2">
         <Field id="pf-name" label="Full name">
           <input id="pf-name" className={field} autoComplete="name" maxLength={100} value={f.name} onChange={(e) => set("name", e.target.value)} />
         </Field>
         <Field id="pf-phone" label="Mobile number">
+          <div className="flex gap-2">
           <input
             id="pf-phone"
-            className={cn(field, saved.phone && "bg-sunk! text-muted")}
+            className={cn(field, "flex-1", saved.phone && "bg-sunk! text-muted")}
+            size={1} // with flex-1: lets the box shrink beside the Change button on small phones
             type="tel"
             inputMode="tel"
             autoComplete="tel-national"
@@ -149,10 +162,18 @@ export function Profile({ session }: { session: Session }) {
             value={f.phone}
             onChange={(e) => set("phone", e.target.value.replace(/[^\d ]/g, ""))}
           />
+          {saved.phone && saved.email && <ChangeButton onClick={() => setChanging("phone")} />}
+          </div>
         </Field>
         <Field id="pf-email" label="Email">
-          <input id="pf-email" className={cn(field, "bg-sunk! text-muted")} type="email" readOnly value={saved.email ?? ""} placeholder="Not added" />
+          <div className="flex gap-2">
+          <input id="pf-email" className={cn(field, "flex-1 bg-sunk! text-muted")} size={1} type="email" readOnly value={saved.email ?? ""} placeholder="Not added" />
+          {saved.email && <ChangeButton onClick={() => setChanging("email")} />}
+          </div>
         </Field>
+        {changing && saved.email && (
+          <ChangeContact kind={changing} registered={saved.email} onClose={() => setChanging(null)} onDone={async () => { setChanging(null); await load(); }} />
+        )}
         <Field id="pf-whatsapp" label="WhatsApp number (optional)">
           <input
             id="pf-whatsapp"
@@ -200,7 +221,7 @@ export function Profile({ session }: { session: Session }) {
               <span className="flex items-center gap-2 font-mono text-ink">
                 <ShieldCheck className="size-5 shrink-0 text-forest" aria-hidden /> XXXX XXXX {saved.last4}
               </span>
-              <button type="button" onClick={removeAadhaar} disabled={busy} className="text-sm font-semibold text-danger underline disabled:opacity-50">
+              <button type="button" onClick={removeAadhaar} className="text-sm font-semibold text-danger underline disabled:opacity-50">
                 Remove
               </button>
             </div>
@@ -226,11 +247,11 @@ export function Profile({ session }: { session: Session }) {
             </>
           )}
         </div>
-      </div>
+      </fieldset>
 
       {err && <p role="alert" className="rounded-sm bg-red-50 p-3 text-sm text-danger">{err}</p>}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <button type="submit" disabled={busy} className={cn(btn.base, btn.primary, "w-full sm:w-auto")}>
+        <button type="submit" disabled={busy || saved.locked} className={cn(btn.base, btn.primary, "w-full sm:w-auto")}>
           {busy && <Loader2 className="size-4 animate-spin" aria-hidden />} Save profile
         </button>
         {done && (
@@ -240,5 +261,94 @@ export function Profile({ session }: { session: Session }) {
         )}
       </div>
     </form>
+  );
+}
+
+function ChangeButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="h-12 shrink-0 rounded-sm border border-navy/20 px-3 text-xs font-bold uppercase tracking-[0.1em] text-navy hover:border-navy disabled:opacity-50">
+      Change
+    </button>
+  );
+}
+
+/** New phone or email, then the 6-digit code sent to the registered email, then the server makes the change. */
+function ChangeContact({ kind, registered, onClose, onDone }: { kind: "phone" | "email"; registered: string; onClose: () => void; onDone: () => Promise<void> }) {
+  const sb = getSupabase()!;
+  const [value, setValue] = useState("");
+  const [again, setAgain] = useState("");
+  const [sent, setSent] = useState(false);
+  const [code, setCode] = useState("");
+  const [verified, setVerified] = useState(false); // the code worked; a retry (say, a number already taken) needs no new code
+  const { busy, err, run } = useAction();
+  const next = kind === "phone" ? value.replace(/\s/g, "") : value.trim().toLowerCase();
+
+  const send = () =>
+    run(async () => {
+      if (kind === "phone" && !isMobile(next)) throw new Error("Enter a 10-digit mobile number starting with 6, 7, 8 or 9.");
+      if (kind === "email" && !/^\S+@\S+\.\S+$/.test(next)) throw new Error("Enter a valid email address.");
+      if (kind === "email" && next !== again.trim().toLowerCase()) throw new Error("The two emails don't match. Check for a typo: you will log in with this one.");
+      if (verified) return apply();
+      const { error } = await sb.auth.signInWithOtp({ email: registered, options: { shouldCreateUser: false } });
+      if (error) throw new Error(isNetworkError(error.message) ? NETWORK_ERR : "Could not send the code. Please wait a minute and try again.");
+      setSent(true);
+    });
+
+  const apply = async () => {
+    await postJson("/api/profile/contact", kind === "phone" ? { phone: next } : { email: next });
+    await onDone();
+  };
+
+  const verify = () =>
+    run(async () => {
+      const { error } = await sb.auth.verifyOtp({ email: registered, token: code, type: "email" });
+      if (error) throw new Error("That code did not work. Check it and try again.");
+      setVerified(true);
+      setSent(false); // if the change is refused, they can fix the value and try again
+      await apply();
+    });
+
+  return (
+    <div className="grid gap-3 rounded-sm border border-navy/15 bg-sunk p-4 sm:col-span-2">
+      <p className="text-sm font-semibold text-navy">{kind === "phone" ? "Change your mobile number" : "Change your email"}</p>
+      {!sent ? (
+        <>
+          <input
+            aria-label={kind === "phone" ? "New mobile number" : "New email"}
+            className={field}
+            type={kind === "phone" ? "tel" : "email"}
+            inputMode={kind === "phone" ? "tel" : "email"}
+            placeholder={kind === "phone" ? "New mobile number" : "New email"}
+            maxLength={kind === "phone" ? 11 : 200}
+            value={value}
+            onChange={(e) => setValue(kind === "phone" ? e.target.value.replace(/[^\d ]/g, "") : e.target.value)}
+          />
+          {kind === "email" && (
+            <input aria-label="New email again" className={field} type="email" inputMode="email" placeholder="New email again" maxLength={200} value={again} onChange={(e) => setAgain(e.target.value)} />
+          )}
+          {!verified && <p className="text-sm text-muted">We send a 6-digit code to <b className="break-all text-ink">{registered}</b> to check it is you.</p>}
+        </>
+      ) : (
+        <input
+          aria-label="6-digit code"
+          className={cn(field, "text-center font-mono text-xl tracking-[0.4em]")}
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          maxLength={6}
+          value={code}
+          onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+          autoFocus
+        />
+      )}
+      {err && <p role="alert" className="rounded-sm bg-red-50 p-3 text-sm text-danger">{err}</p>}
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" onClick={sent ? verify : send} disabled={busy || (sent ? code.length !== 6 : !value)} className={cn(btn.base, btn.primary, "h-12!")}>
+          {busy && <Loader2 className="size-4 animate-spin" aria-hidden />} {sent ? "Verify and change" : verified ? "Change" : "Send code"}
+        </button>
+        <button type="button" onClick={onClose} className="text-sm text-muted underline">
+          Cancel
+        </button>
+      </div>
+    </div>
   );
 }
