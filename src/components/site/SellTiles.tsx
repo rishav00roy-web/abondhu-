@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight, Cable, Check, Laptop, LoaderCircle, MapPin, Milk, Newspaper, Package, Wrench, type LucideIcon } from "lucide-react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { isJorhatPin, saveDraft, type SCRAP_TYPES } from "@/lib/booking";
@@ -24,7 +25,8 @@ type PinState = { pin: string; result: "open" | "closed" | "error" | null; busy:
  * Phone home, app style: "What do you want to sell?" tiles that fill in the booking form,
  * and a pincode check so people know before logging in whether pickups reach them.
  */
-export function SellTiles() {
+/** `photos`: tile kind to picture URL, for the pictures that exist (the page checks the files at build). */
+export function SellTiles({ photos = {} }: { photos?: Record<string, string> }) {
   const router = useRouter();
   const [picked, setPicked] = useState<string[]>([]);
   const [going, setGoing] = useState(false);
@@ -79,9 +81,13 @@ export function SellTiles() {
                         <Check className="size-3" strokeWidth={3} aria-hidden />
                       </span>
                     )}
-                    <span className="grid size-12 place-items-center rounded-full bg-cream text-forest">
-                      <Icon className="size-6" strokeWidth={1.75} aria-hidden />
-                    </span>
+                    {photos[kind] ? (
+                      <Image src={photos[kind]} alt="" width={72} height={72} className="size-16 rounded-md object-cover" />
+                    ) : (
+                      <span className="grid size-12 place-items-center rounded-full bg-cream text-forest">
+                        <Icon className="size-6" strokeWidth={1.75} aria-hidden />
+                      </span>
+                    )}
                     {label}
                   </button>
                 </li>

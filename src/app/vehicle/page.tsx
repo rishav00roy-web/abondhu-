@@ -1,6 +1,9 @@
 import { MotionConfig } from "framer-motion";
 import { CarFront, FileText, PhoneCall, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
+import Image from "next/image";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { EnquiryForm } from "@/components/site/EnquiryForm";
 import { Nav } from "@/components/site/Nav";
 import { Closing, Footer } from "@/components/site/Sections";
@@ -18,6 +21,18 @@ const STEPS: { icon: LucideIcon; title: string; body: string }[] = [
   { icon: FileText, title: "Papers sorted", body: "Our team tells you which papers to keep ready and handles the rest by email." },
 ];
 
+/** Vehicle photos in public/scrap; each shows once its file exists (checked at build). */
+const PHOTOS = [
+  ["vehicle-scooter", "Old scooter"],
+  ["vehicle-motorbike", "Old motorbike"],
+  ["vehicle-hatchback", "Old hatchback car"],
+  ["vehicle-sedan", "Old sedan car"],
+  ["vehicle-auto", "Old auto-rickshaw"],
+  ["vehicle-e-rickshaw", "Old e-rickshaw"],
+  ["vehicle-scooty", "Old scooty"],
+  ["vehicle-cargo", "Old cargo three-wheeler"],
+].filter(([f]) => existsSync(join(process.cwd(), "public", "scrap", `${f}.webp`)));
+
 /** Old vehicle scrapping: three steps and one short form. Saved as a 'vehicle' request for the admin, who calls back. */
 export default function VehiclePage() {
   return (
@@ -32,6 +47,16 @@ export default function VehiclePage() {
               A bike, scooter, car or truck you no longer use? Send us its details. No charge to ask.
             </p>
           </div>
+
+          {PHOTOS.length > 0 && (
+            <ul className="mt-10 flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none]">
+              {PHOTOS.map(([f, alt]) => (
+                <li key={f} className="shrink-0">
+                  <Image src={`/scrap/${f}.webp`} alt={alt} width={200} height={200} className="size-36 rounded-lg bg-white object-cover sm:size-44" />
+                </li>
+              ))}
+            </ul>
+          )}
 
           <ol className="mt-12 grid gap-px overflow-hidden border border-navy/10 bg-navy/10 sm:grid-cols-3">
             {STEPS.map(({ icon: Icon, title, body }, i) => (

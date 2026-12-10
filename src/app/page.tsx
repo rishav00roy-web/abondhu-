@@ -6,12 +6,20 @@ import { EcoImpact } from "@/components/site/EcoImpact";
 import { Hero } from "@/components/site/Hero";
 import { Nav } from "@/components/site/Nav";
 import { SellTiles } from "@/components/site/SellTiles";
+import { TILE_PHOTO } from "@/lib/site-data";
 import { VendorCta } from "@/components/site/VendorCta";
 import { WhatWeBuy } from "@/components/site/WhatWeBuy";
 import { WhoFor } from "@/components/site/WhoFor";
 import { Closing, Faq, Footer, HowItWorks, TrustStrip } from "@/components/site/Sections";
 import { ecoImpact } from "@/lib/server/eco-impact";
 import { SITE_JSON_LD } from "@/lib/structured-data";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+
+/** Tile pictures that exist in public/scrap (checked at build), by booking kind. */
+const tilePhotos = Object.fromEntries(
+  Object.entries(TILE_PHOTO).map(([kind, name]) => [kind, `/scrap/${name}.webp`] as const).filter(([, f]) => existsSync(join(process.cwd(), "public", f))),
+);
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
@@ -26,7 +34,7 @@ export default async function Home() {
       <Nav />
       <main id="main">
         <Hero />
-        <SellTiles />
+        <SellTiles photos={tilePhotos} />
         <TrustStrip />
         <HowItWorks />
         <EcoImpact data={impact} />
