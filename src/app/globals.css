@@ -100,6 +100,17 @@ body {
   caret-color: var(--accent);
 }
 
+/* Phone bottom bar (BottomBar.tsx): while it shows, the page ends above it and floating bits sit on top of it. */
+:root {
+  --bar: 0px;
+}
+@media (max-width: 767px) {
+  body:has(#bottom-bar) {
+    --bar: 64px;
+    padding-bottom: calc(var(--bar) + env(safe-area-inset-bottom));
+  }
+}
+
 ::selection {
   background: var(--accent-soft);
   color: var(--ink);

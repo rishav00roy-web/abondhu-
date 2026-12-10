@@ -28,7 +28,8 @@ export function Hero() {
           </div>
         </div>
 
-        <ProcessRing className="max-w-[440px] sm:max-w-[560px] lg:max-w-[600px]" />
+        {/* Phones skip the ring so the "What do you want to sell?" tiles (SellTiles) sit right under the button, app style. */}
+        <ProcessRing className="hidden max-w-[560px] md:block lg:max-w-[600px]" />
       </div>
     </section>
   );

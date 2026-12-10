@@ -176,6 +176,8 @@ interface Draft {
   pin?: string;
   phone?: string;
   day?: string;
+  /** Kinds of scrap tapped on the home page tiles; each becomes an item row. */
+  kinds?: string[];
 }
 const KEY = "abondhu-booking-draft";
 
@@ -192,10 +194,17 @@ export function takeDraft(): Draft {
     sessionStorage.removeItem(KEY);
     const d = raw ? JSON.parse(raw) : {};
     const str = (v: unknown) => (typeof v === "string" ? v.slice(0, 100) : undefined);
-    return { area: str(d.area), pin: str(d.pin), phone: str(d.phone), day: str(d.day) };
+    return { area: str(d.area), pin: str(d.pin), phone: str(d.phone), day: str(d.day), kinds: cleanKinds(d.kinds) };
   } catch {
     return {};
   }
+}
+
+/** Keeps only known scrap kinds ("Other" needs typing, so it is left out), once each, at most MAX_ITEMS. */
+export function cleanKinds(v: unknown): string[] {
+  if (!Array.isArray(v)) return [];
+  const known = new Set<string>(SCRAP_TYPES.filter((t) => t !== OTHER_SCRAP));
+  return [...new Set(v.filter((k): k is string => typeof k === "string" && known.has(k)))].slice(0, MAX_ITEMS);
 }
 
 /** The dealer who finished the customer's last pickup (my_last_dealer() in the database). */

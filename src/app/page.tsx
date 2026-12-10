@@ -5,6 +5,7 @@ import { CompostKit } from "@/components/site/CompostKit";
 import { EcoImpact } from "@/components/site/EcoImpact";
 import { Hero } from "@/components/site/Hero";
 import { Nav } from "@/components/site/Nav";
+import { SellTiles } from "@/components/site/SellTiles";
 import { VendorCta } from "@/components/site/VendorCta";
 import { WhatWeBuy } from "@/components/site/WhatWeBuy";
 import { WhoFor } from "@/components/site/WhoFor";
@@ -25,6 +26,7 @@ export default async function Home() {
       <Nav />
       <main id="main">
         <Hero />
+        <SellTiles />
         <TrustStrip />
         <HowItWorks />
         <EcoImpact data={impact} />

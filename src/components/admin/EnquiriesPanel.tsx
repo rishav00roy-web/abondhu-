@@ -10,7 +10,7 @@ import { Panel, Skeleton } from "./AdminHome";
 
 interface Row {
   id: string;
-  kind: "business" | "society" | "contact";
+  kind: "business" | "society" | "contact" | "vehicle";
   name: string;
   phone: string;
   org_name: string | null;
@@ -60,13 +60,13 @@ export function EnquiriesPanel({ version }: { version: number }) {
       ) : rows === null ? (
         <Skeleton rows={2} />
       ) : rows.length === 0 ? (
-        <p className="text-sm text-muted">No new requests. Forms from the Businesses, Societies and Contact pages show here.</p>
+        <p className="text-sm text-muted">No new requests. Forms from the Businesses, Societies, Vehicle and Contact pages show here.</p>
       ) : (
         <ul className="grid gap-3">
           {rows.map((e) => (
             <li key={e.id} className="grid gap-1 rounded-lg border border-line p-3 text-sm">
               <div className="flex items-center justify-between gap-2">
-                <span className="rounded-full bg-forest/10 px-2 py-0.5 text-xs font-bold text-forest">{e.kind === "contact" ? "Message" : e.kind === "society" ? "Society" : e.org_type ?? "Business"}</span>
+                <span className="rounded-full bg-forest/10 px-2 py-0.5 text-xs font-bold text-forest">{e.kind === "contact" ? "Message" : e.kind === "vehicle" ? `Vehicle · ${e.org_type}` : e.kind === "society" ? "Society" : e.org_type ?? "Business"}</span>
                 <span className="text-xs text-muted">
                   {new Date(e.created_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
                 </span>

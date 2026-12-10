@@ -14,7 +14,7 @@ import { VendorLink } from "./VendorLink";
 // Install app button showing. The phone menu and the footer show them all.
 const LINKS = [
   ["/#how", "How it works", "hidden xl:inline"],
-  ["/#rates", "Rates", "hidden"],
+  ["/rates", "Rates", "hidden"],
   ["/business", "Businesses", ""],
   ["/societies", "Societies", ""],
   ["/#faq", "Questions", "hidden"],

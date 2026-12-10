@@ -15,6 +15,7 @@ import { FIRST_PICK_MINUTES } from "@/lib/dealer-alert";
 import { useAction } from "@/lib/use-action";
 import { applyPick, isPoint } from "@/lib/map-pick";
 import { type Found, MapPicker, type Point } from "./MapPicker";
+import { MyRewards } from "./MyRewards";
 import { PriceEstimate } from "./PriceEstimate";
 import { cn, EASE_OUT } from "@/lib/utils";
 
@@ -137,9 +138,17 @@ export function BookPickup() {
         line1: p.line1 || savedLine,
         point: p.point ?? savedPoint,
         ...(draft.day && days.includes(draft.day) ? { day: draft.day, slot: slotsFor(draft.day)[0] } : {}),
+        // Kinds tapped on the home page tiles become item rows, unless a row was already filled in.
+        ...(draft.kinds?.length && p.items.every((it) => !it.scrap) ? { items: draft.kinds.map((scrap) => ({ ...emptyRow(), scrap })) } : {}),
       };
     });
   }, [sb, days]);
+
+  // The bottom bar's "My pickups" opens /account#pickups; the list only exists once loaded, so scroll then.
+  const listReady = pickups !== null;
+  useEffect(() => {
+    if (listReady && location.hash === "#pickups") document.getElementById("pickups")?.scrollIntoView();
+  }, [listReady]);
 
   useEffect(() => {
     // Loads the profile, last address and pickups once; state is set after the calls resolve.
@@ -364,7 +373,7 @@ export function BookPickup() {
         )}
       </AnimatePresence>
 
-      <section className="grid gap-4">
+      <section id="pickups" className="grid scroll-mt-24 gap-4">
         <h2 className="font-serif text-2xl text-navy">Your pickups</h2>
         {pickups.length === 0 ? (
           <div className="flex items-center gap-3 rounded-sm border border-dashed border-navy/20 p-5 text-muted">
@@ -386,6 +395,8 @@ export function BookPickup() {
           </ul>
         )}
       </section>
+
+      <MyRewards />
     </div>
   );
 }

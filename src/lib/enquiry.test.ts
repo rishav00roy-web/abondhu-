@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { BUSINESS_TYPES, checkEnquiry, enquiryEmail, FREQUENCIES, scheduleLabel, WEEKDAYS } from "./enquiry.ts";
+import { BUSINESS_TYPES, checkEnquiry, enquiryEmail, FREQUENCIES, scheduleLabel, VEHICLE_TYPES, WEEKDAYS } from "./enquiry.ts";
 
 const society = { kind: "society", name: "  Rina   Das ", phone: "98640 12345", org_name: "Green Park Society", homes: "120", pincode: "785001", frequency: "monthly", preferred_day: "Saturday", note: "" };
 
@@ -76,4 +76,18 @@ test("contact messages need name, phone and a message only", () => {
   assert.equal(mail.subject, "New message from Rina");
   assert.match(mail.text, /When do you come to Tarajan\?/);
   assert.equal(scheduleLabel(r.value), "");
+});
+
+test("vehicle requests need a type, registration and pincode, no schedule", () => {
+  const car = { kind: "vehicle", name: "Rina", phone: "9864012345", org_name: " as03 ab 1234 ", org_type: "Car", pincode: "785001", frequency: "monthly" };
+  const r = checkEnquiry(car);
+  assert.ok(r.ok);
+  assert.equal(r.value.org_name, "AS03 AB 1234");
+  assert.equal(r.value.frequency, null);
+  assert.deepEqual(checkEnquiry({ ...car, org_type: "Plane" }), { ok: false, field: "org_type" });
+  assert.deepEqual(checkEnquiry({ ...car, org_name: "" }), { ok: false, field: "org_name" });
+  assert.match(enquiryEmail(r.value, "https://abondhu.com").subject, /vehicle scrapping request: Car, AS03 AB 1234/);
+  const sql = readFileSync(new URL("../../supabase/migrations/20261210090000_vehicle_requests.sql", import.meta.url), "utf8");
+  assert.ok(sql.includes("'vehicle'"));
+  assert.ok(VEHICLE_TYPES.every((t) => t.length <= 60));
 });

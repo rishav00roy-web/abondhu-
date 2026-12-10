@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { CookieNote } from "@/components/CookieNote";
+import { BottomBar } from "@/components/site/BottomBar";
 import { ChatBot } from "@/components/site/ChatBot";
 import { INSTALL_CATCHER } from "@/components/InstallApp";
 
@@ -52,6 +53,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {children}
         <CookieNote />
         <ChatBot />
+        <BottomBar />
       </body>
     </html>
   );
