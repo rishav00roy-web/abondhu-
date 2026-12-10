@@ -103,6 +103,11 @@ body {
 /* Phone bottom bar (BottomBar.tsx): while it shows, the page ends above it and floating bits sit on top of it. */
 :root {
   --bar: 0px;
+  --lift: 0px;
+}
+/* Rates "Book pickup" bar (RateList.tsx): the chat button moves up over it. */
+body:has(#rate-bar) {
+  --lift: 76px;
 }
 @media (max-width: 767px) {
   body:has(#bottom-bar) {

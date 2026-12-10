@@ -76,7 +76,7 @@ export function RateList({ sections }: { sections: RateSection[] }) {
       </div>
 
       {n > 0 && (
-        <div className="fixed inset-x-0 bottom-[calc(var(--bar)+env(safe-area-inset-bottom))] z-30 px-3 pb-3">
+        <div id="rate-bar" className="fixed inset-x-0 bottom-[calc(var(--bar)+env(safe-area-inset-bottom))] z-30 px-3 pb-3">
           <button
             type="button"
             onClick={go}

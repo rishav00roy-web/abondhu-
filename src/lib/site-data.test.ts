@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { BUY, RATE_LIST, TILE_PHOTO } from "./site-data.ts";
@@ -43,4 +45,8 @@ test("each home tile has its own photo name", () => {
   const names = Object.values(TILE_PHOTO);
   assert.equal(new Set(names).size, names.length);
   for (const n of names) assert.match(n, /^tile-[a-z-]+$/);
+});
+
+test("every home rate card photo is in public/scrap", () => {
+  for (const b of BUY) assert.ok(existsSync(join(process.cwd(), "public", b.photo)), b.photo);
 });

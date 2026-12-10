@@ -7,13 +7,13 @@ export const SHOW_RATES = true;
 export const maskRate = (n: number) => Number(String(Math.round(n)).replace(/\d/g, "8"));
 
 /** What dealers buy, with sample starting rates (Jorhat for now). */
-export const BUY: { id: string; name: string; price: number; unit: Unit; examples: string }[] = [
-  { id: "paper", name: "Newspaper and books", price: 13, unit: "kg", examples: "Papers, copies, magazines" },
-  { id: "cardboard", name: "Cardboard", price: 11, unit: "kg", examples: "Cartons and boxes" },
-  { id: "metal", name: "Iron, steel and cans", price: 25, unit: "kg", examples: "Utensils, rods, tins" },
-  { id: "plastic", name: "Plastic bottles", price: 25, unit: "kg", examples: "PET bottles" },
-  { id: "ewaste", name: "Laptops and computers", price: 200, unit: "pc", examples: "Working or not" },
-  { id: "appliance", name: "Fridges, ACs, washers", price: 300, unit: "pc", examples: "Any condition" },
+export const BUY: { id: string; name: string; price: number; unit: Unit; examples: string; photo: string }[] = [
+  { id: "paper", name: "Newspaper and books", price: 13, unit: "kg", examples: "Papers, copies, magazines", photo: "/scrap/tile-paper.webp" },
+  { id: "cardboard", name: "Cardboard", price: 11, unit: "kg", examples: "Cartons and boxes", photo: "/scrap/tile-cardboard.webp" },
+  { id: "metal", name: "Iron, steel and cans", price: 25, unit: "kg", examples: "Utensils, rods, tins", photo: "/scrap/tile-iron-steel.webp" },
+  { id: "plastic", name: "Plastic bottles", price: 25, unit: "kg", examples: "PET bottles", photo: "/scrap/tile-plastic.webp" },
+  { id: "ewaste", name: "Laptops and computers", price: 200, unit: "pc", examples: "Working or not", photo: "/scrap/laptop.webp" },
+  { id: "appliance", name: "Fridges, ACs, washers", price: 300, unit: "pc", examples: "Any condition", photo: "/scrap/fridge-double-door.webp" },
 ];
 
 /**
