@@ -20,37 +20,46 @@ export const BUY: { id: string; name: string; price: number; unit: Unit; example
  * Full list on /rates: typical rates dealers pay, by kind. Abondhu does not buy scrap; the dealer agrees the rate at the door.
  * Starting figures are a market reference (Dec 2026); replace them with Jorhat dealers' own rates as they come in.
  */
-export const RATE_LIST: { id: string; title: string; items: { name: string; price: number; unit: Unit }[] }[] = [
+export const RATE_LIST: {
+  id: string;
+  title: string;
+  /** Booking scrap kind (SCRAP_TYPES in lib/booking) an item adds when tapped; an item's own `kind` wins. */
+  kind: string;
+  items: { name: string; price: number; unit: Unit; kind?: string }[];
+}[] = [
   {
     id: "paper",
     title: "Paper",
+    kind: "Newspaper and books",
     items: [
       { name: "Newspaper", price: 13, unit: "kg" },
-      { name: "Cardboard boxes and cartons", price: 11, unit: "kg" },
+      { name: "Cardboard boxes and cartons", price: 11, unit: "kg", kind: "Cardboard and cartons" },
       { name: "Books", price: 12, unit: "kg" },
       { name: "Copies and notebooks", price: 12, unit: "kg" },
       { name: "Office and white paper", price: 12, unit: "kg" },
       { name: "Magazines", price: 10, unit: "kg" },
       { name: "Juice and milk cartons", price: 5, unit: "kg" },
-      { name: "Grey board", price: 3, unit: "kg" },
+      { name: "Grey board", price: 3, unit: "kg", kind: "Cardboard and cartons" },
     ],
   },
   {
     id: "metal",
     title: "Metal",
+    kind: "Iron and steel",
     items: [
       { name: "Iron", price: 25, unit: "kg" },
       { name: "Steel utensils", price: 45, unit: "kg" },
       { name: "Tin", price: 20, unit: "kg" },
-      { name: "Aluminium", price: 150, unit: "kg" },
-      { name: "Aluminium cans", price: 120, unit: "kg" },
-      { name: "Brass", price: 450, unit: "kg" },
-      { name: "Copper", price: 600, unit: "kg" },
+      { name: "Aluminium", price: 150, unit: "kg", kind: "Aluminium, copper and brass" },
+      { name: "Aluminium cans", price: 120, unit: "kg", kind: "Aluminium, copper and brass" },
+      { name: "Brass", price: 450, unit: "kg", kind: "Aluminium, copper and brass" },
+      { name: "Copper", price: 600, unit: "kg", kind: "Aluminium, copper and brass" },
     ],
   },
   {
     id: "plastic",
     title: "Plastic",
+    kind: "Plastic",
     items: [
       { name: "PET bottles", price: 25, unit: "kg" },
       { name: "Plastic or fibre cooler body", price: 10, unit: "kg" },
@@ -60,6 +69,7 @@ export const RATE_LIST: { id: string; title: string; items: { name: string; pric
   {
     id: "ewaste",
     title: "E-waste",
+    kind: "Old phones, laptops and TVs",
     items: [
       { name: "Laptop", price: 200, unit: "pc" },
       { name: "Desktop CPU", price: 250, unit: "pc" },
@@ -74,6 +84,7 @@ export const RATE_LIST: { id: string; title: string; items: { name: string; pric
   {
     id: "appliances",
     title: "Appliances",
+    kind: "Old appliances (fridge, AC, cooler, washing machine)",
     items: [
       { name: "AC, 1 ton", price: 2000, unit: "pc" },
       { name: "AC, 1.5 ton", price: 2500, unit: "pc" },
@@ -89,12 +100,26 @@ export const RATE_LIST: { id: string; title: string; items: { name: string; pric
   {
     id: "other",
     title: "Other",
+    kind: "Mixed scrap",
     items: [
       { name: "Tyres", price: 8, unit: "kg" },
       { name: "Glass bottles", price: 1, unit: "kg" },
     ],
   },
 ];
+
+/** Photo file for a rate item: public/scrap/<slug>.webp, e.g. "AC, 1.5 ton" -> "ac-1-5-ton". */
+export const rateSlug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+/** Home tile (booking kind) to its photo, public/scrap/<name>.webp (shown once the file exists). */
+export const TILE_PHOTO: Record<string, string> = {
+  "Newspaper and books": "tile-paper",
+  "Cardboard and cartons": "tile-cardboard",
+  Plastic: "tile-plastic",
+  "Iron and steel": "tile-iron-steel",
+  "Aluminium, copper and brass": "tile-copper-brass",
+  "Old phones, laptops and TVs": "tile-phones-tvs",
+};
 
 /** Loads above this get a better rate: businesses and societies ask for a quote. */
 export const BULK_KG = 500;

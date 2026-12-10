@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { BUY, RATE_LIST } from "./site-data.ts";
+import { BUY, RATE_LIST, TILE_PHOTO } from "./site-data.ts";
 
 test("rate list: unique sections and items, whole positive rupees", () => {
   assert.equal(new Set(RATE_LIST.map((s) => s.id)).size, RATE_LIST.length);
@@ -19,4 +19,28 @@ test("home rate cards match the full list for the kinds estimates use", () => {
   assert.equal(buy("cardboard"), price("Cardboard boxes and cartons"));
   assert.equal(buy("metal"), price("Iron"));
   assert.equal(buy("plastic"), price("PET bottles"));
+});
+
+test("every rate item adds a real booking kind, and has its own photo name", async () => {
+  const { SCRAP_TYPES } = await import("./booking.ts");
+  const { rateSlug } = await import("./site-data.ts");
+  const kinds = new Set<string>(SCRAP_TYPES);
+  const slugs = new Set<string>();
+  for (const s of RATE_LIST) {
+    assert.ok(kinds.has(s.kind), s.kind);
+    for (const i of s.items) {
+      if (i.kind) assert.ok(kinds.has(i.kind), i.kind);
+      const slug = rateSlug(i.name);
+      assert.match(slug, /^[a-z0-9]+(-[a-z0-9]+)*$/);
+      assert.ok(!slugs.has(slug), slug);
+      slugs.add(slug);
+    }
+  }
+  assert.equal(rateSlug("AC, 1.5 ton"), "ac-1-5-ton");
+});
+
+test("each home tile has its own photo name", () => {
+  const names = Object.values(TILE_PHOTO);
+  assert.equal(new Set(names).size, names.length);
+  for (const n of names) assert.match(n, /^tile-[a-z-]+$/);
 });
