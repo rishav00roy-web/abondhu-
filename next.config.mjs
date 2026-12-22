@@ -1,3 +1,5 @@
+import { withSentryConfig } from "@sentry/nextjs/config";
+
 // Stop the build when a key was pasted as the hidden dots a dashboard shows (e.g. "eyJhbGci••••").
 // A failed build keeps the last working version live, instead of shipping a site where login silently breaks.
 const MUST_BE_PLAIN = ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY", "AADHAAR_KEY", "SMTP_HOST", "SMTP_USER", "SMTP_PASS"];
@@ -39,4 +41,13 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+// Sentry: error reports from the live site. With SENTRY_AUTH_TOKEN set at build time (Hostinger env),
+// the build uploads source maps so errors point at real code lines; without it the build still works.
+export default withSentryConfig(nextConfig, {
+  org: "atlier-systems",
+  project: "abondhu-web",
+  sentryUrl: "https://de.sentry.io/",
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  widenClientFileUpload: true,
+  silent: !process.env.CI,
+});
