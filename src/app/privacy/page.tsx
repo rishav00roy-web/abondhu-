@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage eyebrow="Last updated 24 November 2026" title="Privacy policy">
+    <LegalPage eyebrow="Last updated 22 December 2026" title="Privacy policy">
       <section>
         <p>
           Abondhu connects people across India with verified scrap dealers near them. It is run by {COMPANY}, Jorhat,
@@ -45,7 +45,7 @@ export default function PrivacyPage() {
         <ul>
           <li>Dealers who cover your pincode see that a pickup is waiting, without your phone number or address. Only the dealer who accepts your pickup sees your name, phone number and address, and only for that pickup.</li>
           <li>A small Abondhu admin team, to run the service.</li>
-          <li>Services that run the site for us: Supabase (database and login, servers in Mumbai, India), Hostinger (website hosting and email), Google (only if you choose Google login), OpenStreetMap (the booking map: it gets the map spot you pick, to find the street name) and Groq (AI that answers the chat box, only what you type there).</li>
+          <li>Services that run the site for us: Supabase (database and login, servers in Mumbai, India), Hostinger (website hosting and email), Google (only if you choose Google login), OpenStreetMap (the booking map: it gets the map spot you pick, to find the street name) Groq (AI that answers the chat box, only what you type there) and Sentry (error reports when the site crashes, servers in the EU: the error and the page address without anything after ? or #, never your name, phone or email).</li>
           <li>Government authorities, only when the law requires it.</li>
         </ul>
       </section>
