@@ -45,7 +45,7 @@ export default function PrivacyPage() {
         <ul>
           <li>Dealers who cover your pincode see that a pickup is waiting, without your phone number or address. Only the dealer who accepts your pickup sees your name, phone number and address, and only for that pickup.</li>
           <li>A small Abondhu admin team, to run the service.</li>
-          <li>Services that run the site for us: Supabase (database and login, servers in Mumbai, India), Hostinger (website hosting and email), Google (only if you choose Google login), OpenStreetMap (the booking map: it gets the map spot you pick, to find the street name) and Groq (AI that answers the chat box, only what you type there).</li>
+          <li>Services that run the site for us: Supabase (database and login, servers in Mumbai, India), Hostinger (website hosting and email), Google (only if you choose Google login), OpenStreetMap (the booking map: it gets the map spot you pick, to find the street name), Groq (AI that answers the chat box, only what you type there) and Sentry (error reports, servers in Germany: when a page breaks it gets the page address, browser and the error, never your name, phone number, address or photos).</li>
           <li>Government authorities, only when the law requires it.</li>
         </ul>
       </section>
