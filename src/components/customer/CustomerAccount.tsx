@@ -14,7 +14,7 @@ import { GoogleButton } from "./GoogleButton";
 import { Profile } from "./Profile";
 import { cn } from "@/lib/utils";
 
-type Role = "customer" | "vendor" | "admin";
+type Role = "customer" | "vendor" | "admin" | "viewer";
 interface Profile {
   role: Role;
   full_name: string | null;
@@ -233,7 +233,7 @@ function Account({ session, view }: { session: Session; view: "book" | "profile"
       </div>
 
       {profile.role !== "customer" && (
-        <Link href={profile.role === "admin" ? "/admin" : "/partner"} className={cn(btn.base, btn.gold, "w-full sm:w-auto sm:justify-self-start")}>
+        <Link href={profile.role === "vendor" ? "/partner" : "/admin"} className={cn(btn.base, btn.gold, "w-full sm:w-auto sm:justify-self-start")}>
           Visit your dashboard <ArrowRight className="size-4" aria-hidden />
         </Link>
       )}

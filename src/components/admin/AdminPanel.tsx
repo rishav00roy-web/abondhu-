@@ -76,6 +76,8 @@ export function AdminPanel() {
   const [pickupFilter, setPickupFilter] = useState("waiting");
   const [rows, setRows] = useState<VendorRow[] | null>(null);
   const [version, setVersion] = useState(0);
+  // A "viewer" (for example an investor) sees every view but no buttons that change things and no ID documents.
+  const [readOnly, setReadOnly] = useState(false);
   const overview = useOverview(state === "ready", version);
 
   const setUrl = (key: string, value: string) => {
@@ -104,7 +106,9 @@ export function AdminPanel() {
     const { data } = await sb.auth.getSession();
     if (!data.session) return setState("login");
     const { data: p } = await sb.from("profiles").select("role, is_blocked").eq("id", data.session.user.id).single();
-    setState(p?.role === "admin" && !p.is_blocked ? "ready" : "denied");
+    const ok = (p?.role === "admin" || p?.role === "viewer") && !p.is_blocked;
+    setReadOnly(p?.role === "viewer");
+    setState(ok ? "ready" : "denied");
   }, [sb]);
 
   useEffect(() => {
@@ -180,6 +184,7 @@ export function AdminPanel() {
         <header className="sticky top-0 z-20 bg-midnight text-white shadow-sm">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 px-4 sm:px-6">
             <span className="py-3 font-serif text-xl">Abondhu <span className="text-gold">admin</span></span>
+            {readOnly && <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-white/85">View only</span>}
             {/* Phones: a bottom bar with four equal tabs, like the customer app. Wider screens: tabs in the header. */}
             <nav aria-label="Admin sections" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 bg-midnight pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_0_rgb(255_255_255/0.08)] sm:static sm:flex sm:bg-transparent sm:pb-0 sm:shadow-none">
               {VIEWS.map(({ id, label, icon: Icon }) => (
@@ -221,8 +226,8 @@ export function AdminPanel() {
               <p className="mt-1 text-sm text-muted">
                 {view === "today" && <>{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })} · Jorhat</>}
                 {view === "pickups" && "Booked pickups that are not finished. Most urgent first."}
-                {view === "dealers" && "Approve new dealers and check their workers."}
-                {view === "requests" && "Business, society, vehicle and contact forms. Call back, then mark done."}
+                {view === "dealers" && (readOnly ? "Dealers who signed up, by status." : "Approve new dealers and check their workers.")}
+                {view === "requests" && (readOnly ? "Business, society, vehicle and contact forms waiting for a call back." : "Business, society, vehicle and contact forms. Call back, then mark done.")}
               </p>
             </div>
             <button
@@ -248,13 +253,13 @@ export function AdminPanel() {
             </>
           )}
 
-          {view === "pickups" && <PickupsPanel version={version} filter={pickupFilter} onFilter={setPickupFilter} />}
+          {view === "pickups" && <PickupsPanel version={version} filter={pickupFilter} onFilter={setPickupFilter} readOnly={readOnly} />}
 
-          {view === "requests" && <EnquiriesPanel version={version} onDone={() => setVersion((n) => n + 1)} />}
+          {view === "requests" && <EnquiriesPanel version={version} onDone={() => setVersion((n) => n + 1)} readOnly={readOnly} />}
 
           {view === "dealers" && (
             <>
-              <StaffReview version={version} onChange={() => setVersion((n) => n + 1)} />
+              {!readOnly && <StaffReview version={version} onChange={() => setVersion((n) => n + 1)} />}
               <StatCards summary={summary} tab={tab} onTab={setTab} />
               <section id="vendor-list" className="grid scroll-mt-20 gap-4" aria-busy={rows === null}>
                 <h2 className="font-serif text-2xl text-navy">
@@ -269,7 +274,7 @@ export function AdminPanel() {
                   <EmptyList tab={tab} />
                 ) : (
                   <div className="grid items-start gap-4 lg:grid-cols-2">
-                    {rows.map((v) => <VendorCard key={v.id} v={v} busy={busy} act={act} reload={reloadAll} />)}
+                    {rows.map((v) => <VendorCard key={v.id} v={v} busy={busy} act={act} reload={reloadAll} readOnly={readOnly} />)}
                   </div>
                 )}
               </section>
@@ -281,7 +286,7 @@ export function AdminPanel() {
   );
 }
 
-function VendorCard({ v, busy, act, reload }: { v: VendorRow; busy: boolean; act: (fn: () => Promise<void>) => Promise<void>; reload: () => Promise<void> }) {
+function VendorCard({ v, busy, act, reload, readOnly }: { v: VendorRow; busy: boolean; act: (fn: () => Promise<void>) => Promise<void>; reload: () => Promise<void>; readOnly: boolean }) {
   const sb = getSupabase()!;
   const [aadhaar, setAadhaar] = useState<string | null>(null);
 
@@ -330,6 +335,7 @@ function VendorCard({ v, busy, act, reload }: { v: VendorRow; busy: boolean; act
         {v.staff.length > 0 && <Item k="Workers" v={v.staff.map((p) => `${p.full_name} (${p.status})`).join(", ")} />}
         {v.rejection_reason && <Item k={v.status === "suspended" ? "Suspended because" : v.status === "rejected" ? "Rejected because" : "Last reason given"} v={v.rejection_reason} />}
       </dl>
+      {!readOnly && <>
       <div className="mt-4 flex flex-wrap gap-2">
         {v.docs.map((d) => (
           <button key={d.storage_path} onClick={() => openDoc(d.storage_path)} className="flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm">
@@ -360,6 +366,7 @@ function VendorCard({ v, busy, act, reload }: { v: VendorRow; busy: boolean; act
           <Check className="size-4" /> Reinstate vendor
         </button>
       )}
+      </>}
     </article>
   );
 }
