@@ -1,11 +1,11 @@
 "use client";
 
-// The admin home: status cards (which also pick the list below), vendors by area,
-// and recent activity from the audit log. Reads only; every change still goes
-// through the vendor cards in AdminPanel.
+// The admin home: a "Needs you" list ranked by urgency, a few numbers, dealers by area,
+// and recent activity from the audit log. Also the dealer status cards used on the Dealers view.
+// Reads only; every change still goes through the cards in the other views.
 import { motion } from "framer-motion";
 import {
-  CheckCircle2, Clock, Eye, FilePen, Inbox, MapPin, PauseCircle, ShieldCheck, Sparkles, UserPlus, XCircle,
+  AlertTriangle, ArrowRight, Building2, CheckCircle2, Clock, Eye, FilePen, Inbox, MapPin, PauseCircle, PartyPopper, ShieldCheck, Truck, UserPlus, Users, XCircle,
   type LucideIcon,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -13,6 +13,7 @@ import {
   byArea, describe, summarize, timeAgo,
   type ActivityLine, type AreaRow, type AuditLite, type Status, type Summary, type Tone, type VendorLite,
 } from "@/lib/admin-stats";
+import { OPEN_PICKUP, todos, type PickupLite, type Todo, type View } from "@/lib/admin-ops";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
@@ -37,6 +38,7 @@ interface VendorQueryRow {
   created_at: string;
   profile: { full_name: string | null } | null;
   address: { pincode: string } | null;
+  areas: { pincode: string }[];
 }
 
 // Only single fields are pulled out of the audit JSON, never the whole old/new row.
@@ -46,10 +48,12 @@ const AUDIT_SELECT = `id, action, table_name, record_id, actor_id, at,
   new_blocked:new_data->>is_blocked, old_blocked:old_data->>is_blocked,
   kyc_vendor:new_data->>vendor_id, profile_name:new_data->>full_name`;
 
-interface Overview {
+export interface Overview {
   summary: Summary;
   areas: AreaRow[];
   activity: ActivityLine[];
+  todos: Todo[];
+  counts: { openPickups: number; waitingPickups: number; requests: number; workers: number };
   loadedAt: Date;
 }
 
@@ -62,22 +66,26 @@ export function useOverview(enabled: boolean, version: number) {
     const sb = getSupabase();
     if (!sb) return;
     try {
-      const [vendorRows, pincodes, audit, session] = await Promise.all([
+      const [vendorRows, pincodes, audit, session, pickups, enquiries, staff] = await Promise.all([
         fetchAll<VendorQueryRow>((from, to) =>
           sb.from("vendors")
-            .select("id, status, created_at, profile:profiles!vendors_id_fkey(full_name), address:addresses!vendors_address_id_fkey(pincode)")
+            .select("id, status, created_at, profile:profiles!vendors_id_fkey(full_name), address:addresses!vendors_address_id_fkey(pincode), areas:vendor_service_areas(pincode)")
             .order("id").range(from, to)),
         sb.from("pincodes").select("pincode, area_name").eq("is_active", true),
         sb.from("audit_log").select(AUDIT_SELECT)
           .in("table_name", ["vendors", "vendor_kyc", "vendor_aadhaar_vault", "profiles"])
           .order("at", { ascending: false }).limit(80),
         sb.auth.getSession(),
+        fetchAll<PickupLite>((from, to) =>
+          sb.from("pickups").select("status, pincode, requested_at, customer_note").in("status", [...OPEN_PICKUP]).order("requested_at").range(from, to)),
+        sb.from("enquiries").select("created_at").eq("status", "new").limit(1000),
+        sb.from("vendor_staff").select("id", { count: "exact", head: true }).eq("status", "pending"),
       ]);
-      if (pincodes.error) throw new Error(pincodes.error.message);
-      if (audit.error) throw new Error(audit.error.message);
+      for (const r of [pincodes, audit, enquiries, staff]) if (r.error) throw new Error(r.error.message);
 
       const vendors: VendorLite[] = vendorRows.map((r) => ({
         id: r.id, status: r.status, created_at: r.created_at, name: r.profile?.full_name ?? null, pincode: r.address?.pincode ?? null,
+        serves: (r.areas ?? []).map((a) => a.pincode),
       }));
       const names = new Map(vendors.filter((x) => x.name).map((x) => [x.id, x.name as string]));
       const me = session.data.session?.user.id ?? null;
@@ -86,7 +94,17 @@ export function useOverview(enabled: boolean, version: number) {
         .filter((x): x is ActivityLine => x !== null)
         .slice(0, 8);
 
-      setData({ summary: summarize(vendors), areas: byArea(vendors, pincodes.data ?? []), activity, loadedAt: new Date() });
+      const summary = summarize(vendors);
+      const areas = byArea(vendors, pincodes.data ?? []);
+      const covered = new Set(areas.filter((a) => a.approved > 0).map((a) => a.pincode));
+      const requests = (enquiries.data ?? []) as { created_at: string }[];
+      const workers = staff.count ?? 0;
+      const now = new Date();
+      setData({
+        summary, areas, activity, loadedAt: now,
+        todos: todos({ pickups, covered, applications: summary.byStatus.submitted, workers, requests, gaps: (pincodes.data ?? []).filter((p) => !covered.has(p.pincode)).length }, now),
+        counts: { openPickups: pickups.length, waitingPickups: pickups.filter((p) => p.status === "requested").length, requests: requests.length, workers },
+      });
       setError("");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -106,7 +124,7 @@ export function useOverview(enabled: boolean, version: number) {
 
 const STATUS_CARDS: { status: Tab; label: string; hint: string; icon: LucideIcon; accent: string }[] = [
   { status: "submitted", label: "To review", hint: "Waiting for you", icon: Inbox, accent: "text-navy" },
-  { status: "approved", label: "Approved", hint: "Active vendors", icon: CheckCircle2, accent: "text-forest" },
+  { status: "approved", label: "Approved", hint: "Active dealers", icon: CheckCircle2, accent: "text-forest" },
   { status: "rejected", label: "Rejected", hint: "Sent back with a reason", icon: XCircle, accent: "text-danger" },
   { status: "draft", label: "Not finished", hint: "Started, not submitted", icon: FilePen, accent: "text-muted" },
   { status: "suspended", label: "Suspended", hint: "Paused by you", icon: PauseCircle, accent: "text-danger" },
@@ -115,10 +133,10 @@ const STATUS_CARDS: { status: Tab; label: string; hint: string; icon: LucideIcon
 const rise = { hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0, transition: { duration: 0.3, ease: "easeOut" as const } } };
 const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.05 } } };
 
-/** Five status cards that double as the list filter, plus sign-ups this week. */
+/** Five dealer status cards that double as the list filter. */
 export function StatCards({ summary, tab, onTab }: { summary: Summary | null; tab: Tab; onTab: (t: Tab) => void }) {
   return (
-    <motion.div variants={stagger} initial="hidden" animate="show" className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+    <motion.div variants={stagger} initial="hidden" animate="show" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
       {STATUS_CARDS.map(({ status, label, hint, icon: Icon, accent }) => {
         const active = tab === status;
         return (
@@ -130,7 +148,7 @@ export function StatCards({ summary, tab, onTab }: { summary: Summary | null; ta
             aria-pressed={active}
             aria-controls="vendor-list"
             className={cn(
-              "group flex min-h-28 flex-col rounded-xl border bg-white p-4 text-left shadow-sm transition-[border-color,box-shadow] duration-200",
+              "group flex min-h-24 flex-col rounded-xl border bg-white p-4 text-left shadow-sm transition-[border-color,box-shadow] duration-200",
               "hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest",
               active ? "border-navy ring-1 ring-navy" : "border-line",
             )}
@@ -143,46 +161,94 @@ export function StatCards({ summary, tab, onTab }: { summary: Summary | null; ta
           </motion.button>
         );
       })}
-      <motion.div variants={rise} className="col-span-2 flex min-h-28 flex-col rounded-xl bg-forest p-4 text-white shadow-sm md:col-span-1">
-        <span className="flex items-center gap-2 text-sm font-semibold text-white/80">
-          <UserPlus className="size-4 text-gold" aria-hidden /> New this week
-        </span>
-        <span className="mt-2 text-3xl font-bold leading-none tabular-nums">{summary ? summary.newThisWeek : <Bar w="w-10" h="h-9" dark />}</span>
-        <span className="mt-auto pt-2 text-xs text-white/80">{summary ? `${summary.newToday} today · ${summary.total} in all` : " "}</span>
-      </motion.div>
     </motion.div>
   );
 }
 
-/** A gold-edged nudge when applications are waiting. */
-export function ReviewNudge({ count, onReview }: { count: number; onReview: () => void }) {
-  if (count === 0) return null;
+const TODO_STYLE: Record<Todo["tone"], { icon: LucideIcon; dot: string }> = {
+  urgent: { icon: AlertTriangle, dot: "bg-danger/10 text-danger" },
+  soon: { icon: Clock, dot: "bg-gold/20 text-navy" },
+  info: { icon: MapPin, dot: "bg-navy/10 text-navy" },
+};
+
+/** The ranked list of things waiting on the admin. Each row opens the view that fixes it. */
+export function NeedsYou({ items, onOpen }: { items: Todo[] | null; onOpen: (t: Todo) => void }) {
   return (
-    <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="flex flex-wrap items-center gap-3 rounded-xl border-l-4 border-gold bg-white p-4 shadow-sm">
-      <Sparkles className="size-5 text-forest" aria-hidden />
-      <p className="font-semibold text-navy">
-        {count === 1 ? "1 vendor is waiting for approval." : `${count} vendors are waiting for approval.`}
-      </p>
-      <button type="button" onClick={onReview} className="ml-auto min-h-11 rounded-lg bg-navy px-4 text-sm font-semibold text-white transition-colors hover:bg-midnight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest">
-        Review now
-      </button>
+    <section className="rounded-xl border border-line bg-white shadow-sm" aria-labelledby="needs-you">
+      <h2 id="needs-you" className="flex items-center gap-2 border-b border-line px-5 py-4 font-serif text-xl text-navy">
+        Needs you {items && items.length > 0 && <span className="rounded-full bg-navy px-2 py-0.5 font-sans text-xs font-bold text-white">{items.length}</span>}
+      </h2>
+      {items === null ? (
+        <div className="p-5"><Skeleton rows={3} /></div>
+      ) : items.length === 0 ? (
+        <p className="flex items-center gap-3 p-5 text-ink">
+          <span className="grid size-9 place-items-center rounded-full bg-forest/10 text-forest"><PartyPopper className="size-5" aria-hidden /></span>
+          All clear. No pickup, dealer or request is waiting on you.
+        </p>
+      ) : (
+        <ul className="divide-y divide-line">
+          {items.map((t) => {
+            const { icon: Icon, dot } = TODO_STYLE[t.tone];
+            return (
+              <li key={t.key}>
+                <button
+                  type="button"
+                  onClick={() => onOpen(t)}
+                  className="group flex min-h-14 w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-sunk focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest"
+                >
+                  <span className={cn("grid size-9 shrink-0 place-items-center rounded-full", dot)}><Icon className="size-4" aria-hidden /></span>
+                  <span className={cn("flex-1 text-sm", t.tone === "urgent" ? "font-semibold text-ink" : "text-ink")}>{t.text}</span>
+                  <ArrowRight className="size-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-navy" aria-hidden />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** Four plain numbers for the day. Each opens its view. */
+export function TodayNumbers({ data, onView }: { data: Overview | null; onView: (v: View) => void }) {
+  const tiles: { label: string; value?: number; sub?: string; icon: LucideIcon; view: View }[] = [
+    { label: "Open pickups", value: data?.counts.openPickups, sub: data ? `${data.counts.waitingPickups} waiting for a dealer` : "", icon: Truck, view: "pickups" },
+    { label: "Active dealers", value: data?.summary.byStatus.approved, sub: data ? `${data.areas.filter((a) => a.approved > 0).length} of ${data.areas.length} pincodes covered` : "", icon: Users, view: "dealers" },
+    { label: "New dealer sign-ups", value: data?.summary.newThisWeek, sub: data ? `this week · ${data.summary.newToday} today` : "", icon: UserPlus, view: "dealers" },
+    { label: "Requests to call", value: data?.counts.requests, sub: "businesses, societies, messages", icon: Building2, view: "requests" },
+  ];
+  return (
+    <motion.div variants={stagger} initial="hidden" animate="show" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {tiles.map(({ label, value, sub, icon: Icon, view }) => (
+        <motion.button
+          key={label}
+          variants={rise}
+          type="button"
+          onClick={() => onView(view)}
+          className="flex min-h-24 flex-col rounded-xl border border-line bg-white p-4 text-left shadow-sm transition-[border-color,box-shadow] hover:border-navy hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
+        >
+          <span className="flex items-center gap-2 text-sm font-semibold text-muted"><Icon className="size-4 text-forest" aria-hidden /> {label}</span>
+          <span className="mt-2 text-3xl font-bold leading-none tabular-nums text-navy">{value ?? <Bar w="w-10" h="h-8" />}</span>
+          <span className="mt-auto pt-2 text-xs text-muted">{sub}</span>
+        </motion.button>
+      ))}
     </motion.div>
   );
 }
 
-/** Approved vendors per pincode as bars, with the waiting count beside them. */
+/** Approved dealers per pincode they serve as bars, with the waiting count beside them. Zeros show coverage gaps. */
 export function AreaPanel({ areas }: { areas: AreaRow[] | null }) {
   const max = Math.max(1, ...(areas ?? []).map((a) => a.approved + a.waiting));
   const empty = areas !== null && areas.every((a) => a.approved + a.waiting === 0);
   return (
-    <Panel title="Vendors by area" icon={MapPin}>
+    <Panel title="Dealers by area" icon={MapPin}>
       {areas === null ? (
         <Skeleton rows={5} />
       ) : areas.length === 0 ? (
         <p className="text-sm text-muted">No active pincodes yet. Add Jorhat pincodes in Supabase to see coverage here.</p>
       ) : (
         <>
-          {empty && <p className="mb-3 text-sm text-muted">No approved vendors yet. Each pincode fills in as vendors are approved.</p>}
+          {empty && <p className="mb-3 text-sm text-muted">No approved dealers yet. Each pincode fills in as dealers are approved.</p>}
           <ul className="grid gap-2.5">
             {areas.map((a) => (
               <li key={a.pincode} className="grid grid-cols-[minmax(0,7.5rem)_1fr_auto] items-center gap-3 text-sm">
@@ -294,8 +360,8 @@ export function Panel({ title, icon: Icon, children }: { title: string; icon: Lu
   );
 }
 
-function Bar({ w, h, dark }: { w: string; h: string; dark?: boolean }) {
-  return <span className={cn("block animate-pulse rounded motion-reduce:animate-none", w, h, dark ? "bg-white/20" : "bg-sunk")} />;
+function Bar({ w, h }: { w: string; h: string }) {
+  return <span className={cn("block animate-pulse rounded bg-sunk motion-reduce:animate-none", w, h)} />;
 }
 
 export function Skeleton({ rows }: { rows: number }) {

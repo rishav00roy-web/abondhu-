@@ -22,7 +22,7 @@ interface Row {
 const SELECT = `id, full_name, phone, aadhaar_last4, aadhaar_photo_path, face_photo_path, created_at,
   vendor:vendors!vendor_staff_vendor_id_fkey(application_code, business_name, profile:profiles!vendors_id_fkey(full_name))`;
 
-export function StaffReview({ version }: { version: number }) {
+export function StaffReview({ version, onChange }: { version: number; onChange: () => void }) {
   const sb = getSupabase()!;
   const [rows, setRows] = useState<Row[] | null>(null);
   const [aadhaar, setAadhaar] = useState<Record<string, string>>({});
@@ -51,7 +51,7 @@ export function StaffReview({ version }: { version: number }) {
         .update({ status, rejection_reason: reason, reviewed_at: new Date().toISOString(), reviewed_by: s.session?.user.id })
         .eq("id", r.id);
       if (error) throw error;
-      await load();
+      onChange(); // reloads this list and the counts in the header
     });
 
   const openDoc = (path: string) => run(() => openPhoto(path));
@@ -93,10 +93,10 @@ export function StaffReview({ version }: { version: number }) {
           </dl>
           <div className="mt-4 flex flex-wrap gap-2">
             <button onClick={() => openDoc(r.aadhaar_photo_path)} className="flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm">
-              <Eye className="size-4" /> aadhaar photo
+              <Eye className="size-4" /> Aadhaar photo
             </button>
             <button onClick={() => openDoc(r.face_photo_path)} className="flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm">
-              <Eye className="size-4" /> face photo
+              <Eye className="size-4" /> Face photo
             </button>
             {!aadhaar[r.id] && (
               <button onClick={() => reveal(r.id)} className="rounded-full border border-line px-3 py-1.5 text-sm">Show full Aadhaar (logged)</button>

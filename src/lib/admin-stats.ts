@@ -10,6 +10,8 @@ export interface VendorLite {
   created_at: string;
   name: string | null;
   pincode: string | null;
+  /** Pincodes the vendor said they serve; when empty, their own address pincode counts. */
+  serves?: string[];
 }
 
 export interface Summary {
@@ -45,18 +47,21 @@ export interface AreaRow {
 }
 
 /**
- * Approved and waiting vendors for every pincode, busiest first.
+ * Approved and waiting vendors for every pincode they serve, busiest first.
  * Every known pincode is listed (even with no vendors) so gaps in coverage show.
  */
 export function byArea(vendors: VendorLite[], pincodes: { pincode: string; area_name: string | null }[]): AreaRow[] {
   const rows = new Map<string, AreaRow>();
   for (const p of pincodes) rows.set(p.pincode, { pincode: p.pincode, area: p.area_name, approved: 0, waiting: 0 });
   for (const v of vendors) {
-    if (!v.pincode || (v.status !== "approved" && v.status !== "submitted")) continue;
-    const row = rows.get(v.pincode) ?? { pincode: v.pincode, area: null, approved: 0, waiting: 0 };
-    if (v.status === "approved") row.approved += 1;
-    else row.waiting += 1;
-    rows.set(v.pincode, row);
+    if (v.status !== "approved" && v.status !== "submitted") continue;
+    const pins = v.serves?.length ? [...new Set(v.serves)] : v.pincode ? [v.pincode] : [];
+    for (const pin of pins) {
+      const row = rows.get(pin) ?? { pincode: pin, area: null, approved: 0, waiting: 0 };
+      if (v.status === "approved") row.approved += 1;
+      else row.waiting += 1;
+      rows.set(pin, row);
+    }
   }
   return [...rows.values()].sort(
     (a, b) => b.approved - a.approved || b.waiting - a.waiting || a.pincode.localeCompare(b.pincode),
