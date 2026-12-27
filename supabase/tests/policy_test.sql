@@ -345,5 +345,27 @@ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c9
 update public.profiles set full_name = 'New Name' where id = auth.uid();
 select pg_temp.expect((select full_name from public.profiles where id = auth.uid()) = 'New Name', 'details can change again once the pickup is cancelled or done');
 reset role;
+
+-- View-only admin (viewer): reads the dashboard, changes nothing, no ID documents
+insert into auth.users (id, phone, phone_confirmed_at) values ('00000000-0000-0000-0000-0000000000e1', '919800000099', now());
+update public.profiles set role = 'viewer' where id = '00000000-0000-0000-0000-0000000000e1';
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000e1', true);
+select pg_temp.expect(public.can_view_admin() and not public.is_admin(), 'a viewer can view admin but is not an admin');
+select pg_temp.expect((select count(*) from public.pickups) > 0, 'a viewer sees pickups');
+select pg_temp.expect((select count(*) from public.vendors) > 0, 'a viewer sees dealers');
+select pg_temp.expect((select count(*) from public.vendor_kyc) = 0, 'a viewer sees no KYC rows');
+select pg_temp.expect((select count(*) from public.vendor_documents) = 0, 'a viewer sees no ID document records');
+select pg_temp.expect((select count(*) from public.vendor_staff) = 0, 'a viewer sees no worker ID rows');
+select pg_temp.expect_error($$select * from public.vendor_aadhaar_vault$$, 'a viewer cannot read the Aadhaar vault');
+update public.vendors set status = 'suspended', rejection_reason = 'x' where status = 'approved';
+update public.pickups set customer_note = 'changed by viewer';
+reset role;
+select pg_temp.expect(not exists (select 1 from public.vendors where status = 'suspended' and rejection_reason = 'x'), 'a viewer cannot change a dealer');
+select pg_temp.expect(not exists (select 1 from public.pickups where customer_note = 'changed by viewer'), 'a viewer cannot change a pickup');
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000e1', true);
+select pg_temp.expect_error($$update public.profiles set role = 'admin' where id = auth.uid()$$, 'a viewer cannot make themselves admin');
+reset role;
 rollback;
 \echo ALL POLICY CHECKS PASSED

@@ -35,10 +35,12 @@ export async function requireUser(req: Request): Promise<User> {
   return data.user;
 }
 
-export async function requireAdmin(req: Request): Promise<User> {
+/** An admin. With `allowViewer`, a view-only admin ("viewer", for example an investor) is let in too. */
+export async function requireAdmin(req: Request, { allowViewer = false } = {}): Promise<User> {
   const user = await requireUser(req);
   const { data } = await supabaseAdmin().from("profiles").select("role, is_blocked").eq("id", user.id).single();
-  if (data?.role !== "admin" || data.is_blocked) throw new HttpError(403, "Admins only.");
+  const ok = data?.role === "admin" || (allowViewer && data?.role === "viewer");
+  if (!ok || data?.is_blocked) throw new HttpError(403, "Admins only.");
   return user;
 }
 

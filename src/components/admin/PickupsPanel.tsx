@@ -51,7 +51,7 @@ const FILTERS = [
   { id: "all", label: "All open" },
 ] as const;
 
-export function PickupsPanel({ version, filter, onFilter }: { version: number; filter: string; onFilter: (f: string) => void }) {
+export function PickupsPanel({ version, filter, onFilter, readOnly = false }: { version: number; filter: string; onFilter: (f: string) => void; readOnly?: boolean }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState("");
   const [dealers, setDealers] = useState<Dealer[]>([]);
@@ -118,14 +118,14 @@ export function PickupsPanel({ version, filter, onFilter }: { version: number; f
         </div>
       ) : (
         <ul className="grid items-start gap-4 md:grid-cols-2">
-          {shown.map((p) => <PickupCard key={p.id} p={p} now={now} flag={pickupFlag(p, covered, now)} dealers={dealers} onError={setError} />)}
+          {shown.map((p) => <PickupCard key={p.id} p={p} now={now} flag={pickupFlag(p, covered, now)} dealers={dealers} onError={setError} readOnly={readOnly} />)}
         </ul>
       )}
     </section>
   );
 }
 
-function PickupCard({ p, now, flag, dealers, onError }: { p: Row; now: Date; flag: PickupFlag; dealers: Dealer[]; onError: (m: string) => void }) {
+function PickupCard({ p, now, flag, dealers, onError, readOnly }: { p: Row; now: Date; flag: PickupFlag; dealers: Dealer[]; onError: (m: string) => void; readOnly: boolean }) {
   const pref = preferredOf(p.customer_note, p.requested_at);
   const note = pref ? pref.rest : p.customer_note;
   return (
@@ -174,7 +174,7 @@ function PickupCard({ p, now, flag, dealers, onError }: { p: Row; now: Date; fla
           ))}
         </div>
       )}
-      {p.status === "requested" && <DealerWhatsApp pickup={p} dealers={dealers.filter((d) => d.pincodes.includes(p.pincode))} />}
+      {p.status === "requested" && !readOnly && <DealerWhatsApp pickup={p} dealers={dealers.filter((d) => d.pincodes.includes(p.pincode))} />}
     </li>
   );
 }

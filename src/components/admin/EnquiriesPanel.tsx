@@ -29,7 +29,7 @@ interface Row {
   created_at: string;
 }
 
-export function EnquiriesPanel({ version, onDone }: { version: number; onDone: () => void }) {
+export function EnquiriesPanel({ version, onDone, readOnly = false }: { version: number; onDone: () => void; readOnly?: boolean }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -113,14 +113,14 @@ export function EnquiriesPanel({ version, onDone }: { version: number; onDone: (
                 <ScrapStrip text={e.note} />
               )}
               {e.note && <p className="text-ink">{e.note}</p>}
-              <button
+              {!readOnly && <button
                 type="button"
                 disabled={busy === e.id}
                 onClick={() => done(e.id)}
                 className="mt-1 flex min-h-10 items-center gap-1.5 justify-self-start rounded-full border border-line px-3 text-sm font-semibold text-navy hover:border-navy disabled:opacity-50"
               >
                 <Check className="size-4" aria-hidden /> Called, mark done
-              </button>
+              </button>}
             </li>
           ))}
         </ul>
