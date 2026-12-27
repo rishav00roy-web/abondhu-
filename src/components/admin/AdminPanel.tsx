@@ -1,7 +1,7 @@
 "use client";
 
 import { MotionConfig } from "framer-motion";
-import { Check, ExternalLink, Eye, Loader2, LogOut, RefreshCw, X } from "lucide-react";
+import { Building2, Check, ExternalLink, Eye, Home, Loader2, LogOut, RefreshCw, Truck, Users, X, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { getSupabase, postJson } from "@/lib/supabase";
 import { openPhoto } from "./open-photo";
@@ -10,16 +10,26 @@ import { isValid, type VendorStatus } from "@/lib/vendor";
 import { EnquiriesPanel } from "./EnquiriesPanel";
 import { PickupsPanel } from "./PickupsPanel";
 import { StaffReview } from "./StaffReview";
-import { ActivityPanel, AreaPanel, EmptyList, ReviewNudge, StatCards, useOverview, type Tab } from "./AdminHome";
+import { ActivityPanel, AreaPanel, EmptyList, NeedsYou, StatCards, TodayNumbers, useOverview, type Tab } from "./AdminHome";
+import type { Todo, View } from "@/lib/admin-ops";
+import { cn } from "@/lib/utils";
 
 const TAB_TITLES: Record<Tab, string> = {
   submitted: "Applications to review",
-  approved: "Approved vendors",
+  approved: "Approved dealers",
   rejected: "Rejected applications",
   draft: "Unfinished sign-ups",
-  suspended: "Suspended vendors",
+  suspended: "Suspended dealers",
 };
 const isTab = (s: string | null): s is Tab => !!s && s in TAB_TITLES;
+
+const VIEWS: { id: View; label: string; icon: LucideIcon }[] = [
+  { id: "today", label: "Today", icon: Home },
+  { id: "pickups", label: "Pickups", icon: Truck },
+  { id: "dealers", label: "Dealers", icon: Users },
+  { id: "requests", label: "Requests", icon: Building2 },
+];
+const isView = (s: string | null): s is View => VIEWS.some((v) => v.id === s);
 
 interface VendorRow {
   id: string;
@@ -45,7 +55,7 @@ const SELECT = `id, application_code, business_name, trade_licence_no, vendor_ty
   docs:vendor_documents(doc_type, storage_path),
   staff:vendor_staff(full_name, status)`;
 
-/** Admin: log in, see the home overview and applications, approve or reject. */
+/** Admin: log in, then four views: Today (what needs you), Pickups, Dealers and Requests. */
 export function AdminPanel() {
   const sb = getSupabase();
   const [state, setState] = useState<"loading" | "login" | "denied" | "ready">("loading");
@@ -53,24 +63,40 @@ export function AdminPanel() {
   const [password, setPassword] = useState("");
   const { busy, err, run: act } = useAction();
   const [loadErr, setLoadErr] = useState("");
-  // The selected list lives in the URL (?tab=approved) so a refresh or a shared link keeps it.
+  // The view and the dealer list live in the URL (?view=dealers&tab=approved) so a refresh or a shared link keeps them.
+  const [view, setViewState] = useState<View>(() => {
+    const q = new URLSearchParams(window.location.search);
+    const v = q.get("view");
+    return isView(v) ? v : q.get("tab") ? "dealers" : "today";
+  });
   const [tab, setTabState] = useState<Tab>(() => {
     const t = new URLSearchParams(window.location.search).get("tab");
     return isTab(t) ? t : "submitted";
   });
+  const [pickupFilter, setPickupFilter] = useState("waiting");
   const [rows, setRows] = useState<VendorRow[] | null>(null);
   const [version, setVersion] = useState(0);
   const overview = useOverview(state === "ready", version);
 
-  const setTab = (t: Tab) => {
-    setTabState(t);
+  const setUrl = (key: string, value: string) => {
     const url = new URL(window.location.href);
-    url.searchParams.set("tab", t);
+    url.searchParams.set(key, value);
     window.history.replaceState(null, "", url);
   };
-  const showList = (t: Tab) => {
-    setTab(t);
-    document.getElementById("vendor-list")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const setTab = (t: Tab) => {
+    setTabState(t);
+    setUrl("tab", t);
+  };
+  const setView = (v: View) => {
+    setViewState(v);
+    setUrl("view", v);
+    window.scrollTo({ top: 0 });
+  };
+  const openTodo = (t: Todo) => {
+    if (t.view === "dealers" && t.filter) setTab(t.filter as Tab);
+    if (t.view === "pickups" && t.filter) setPickupFilter(t.filter);
+    if (t.view === "today") return document.getElementById("areas")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setView(t.view);
   };
 
   const check = useCallback(async () => {
@@ -103,8 +129,8 @@ export function AdminPanel() {
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (state === "ready") load();
-  }, [state, load]);
+    if (state === "ready" && view === "dealers") load();
+  }, [state, view, load]);
 
   if (!sb) return <Page><p>Supabase keys are not set yet.</p></Page>;
   if (state === "loading") return <Page><Loader2 className="size-6 animate-spin" /></Page>;
@@ -136,74 +162,119 @@ export function AdminPanel() {
     );
   }
 
-  const summary = overview.data?.summary ?? null;
+  const data = overview.data;
+  const summary = data?.summary ?? null;
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const badge: Record<View, number> = {
+    today: data?.todos.filter((t) => t.tone === "urgent").length ?? 0,
+    pickups: data?.counts.waitingPickups ?? 0,
+    dealers: (summary?.byStatus.submitted ?? 0) + (data?.counts.workers ?? 0),
+    requests: data?.counts.requests ?? 0,
+  };
+  const logOut = async () => { await sb.auth.signOut(); setState("login"); };
 
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-dvh bg-sunk">
-        <header className="bg-midnight text-white">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 sm:px-6">
-            <span className="font-serif text-xl">Abondhu <span className="text-gold">admin</span></span>
-            <nav className="ml-auto flex items-center gap-1 text-sm">
-              <a href="/" target="_blank" rel="noreferrer" className={headLink}>Site <ExternalLink className="size-3.5" aria-hidden /></a>
-              <a href="/partner" target="_blank" rel="noreferrer" className={headLink}>Vendor sign-up <ExternalLink className="size-3.5" aria-hidden /></a>
-              <button className={headLink} onClick={async () => { await sb.auth.signOut(); setState("login"); }}>
-                <LogOut className="size-4" aria-hidden /> Log out
-              </button>
+        <header className="sticky top-0 z-20 bg-midnight text-white shadow-sm">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 px-4 sm:px-6">
+            <span className="py-3 font-serif text-xl">Abondhu <span className="text-gold">admin</span></span>
+            {/* Phones: a bottom bar with four equal tabs, like the customer app. Wider screens: tabs in the header. */}
+            <nav aria-label="Admin sections" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 bg-midnight pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_0_rgb(255_255_255/0.08)] sm:static sm:flex sm:bg-transparent sm:pb-0 sm:shadow-none">
+              {VIEWS.map(({ id, label, icon: Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setView(id)}
+                  aria-current={view === id ? "page" : undefined}
+                  className={cn(
+                    "relative flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold sm:min-h-12 sm:flex-row sm:gap-1.5 sm:px-3 sm:text-sm",
+                    view === id ? "text-white after:absolute after:inset-x-3 after:top-0 after:h-0.5 after:bg-gold sm:after:top-auto sm:after:bottom-0" : "text-white/70 hover:text-white",
+                  )}
+                >
+                  <Icon className="size-5 sm:size-4" aria-hidden /> {label}
+                  {badge[id] > 0 && (
+                    <span className={cn(
+                      "absolute left-1/2 top-1.5 ml-2 min-w-5 rounded-full px-1.5 text-center text-xs font-bold leading-5 sm:static sm:ml-0",
+                      id === "today" ? "bg-danger text-white" : "bg-gold text-midnight",
+                    )}>{badge[id]}</span>
+                  )}
+                </button>
+              ))}
             </nav>
+            <div className="ml-auto flex items-center text-sm">
+              <a href="/" target="_blank" rel="noreferrer" className={headLink} aria-label="Open the website">
+                <ExternalLink className="size-4" aria-hidden /> <span className="hidden md:inline">Site</span>
+              </a>
+              <button className={headLink} onClick={logOut} aria-label="Log out">
+                <LogOut className="size-4" aria-hidden /> <span className="hidden md:inline">Log out</span>
+              </button>
+            </div>
           </div>
         </header>
-        <main className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6">
-          <div className="flex flex-wrap items-end gap-3">
-            <div>
-              <h1 className="font-serif text-3xl text-navy">{greeting}</h1>
+
+        <main className="mx-auto grid max-w-6xl gap-6 px-4 pb-28 pt-6 sm:px-6 sm:pb-6">
+          <div className="flex items-end gap-3">
+            <div className="min-w-0 flex-1">
+              <h1 className="font-serif text-3xl text-navy">{view === "today" ? greeting : VIEWS.find((v) => v.id === view)!.label}</h1>
               <p className="mt-1 text-sm text-muted">
-                {new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })} · Jorhat
+                {view === "today" && <>{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })} · Jorhat</>}
+                {view === "pickups" && "Booked pickups that are not finished. Most urgent first."}
+                {view === "dealers" && "Approve new dealers and check their workers."}
+                {view === "requests" && "Business, society, vehicle and contact forms. Call back, then mark done."}
               </p>
             </div>
             <button
               type="button"
               onClick={reloadAll}
-              className="ml-auto flex min-h-11 items-center gap-2 rounded-lg border border-line bg-white px-3 text-sm font-semibold text-navy transition-colors hover:border-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
+              className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-line bg-white px-3 text-sm font-semibold text-navy transition-colors hover:border-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
             >
-              <RefreshCw className="size-4" aria-hidden /> Refresh
-              {overview.data && <span className="font-normal text-muted">· {overview.data.loadedAt.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</span>}
+              <RefreshCw className="size-4" aria-hidden /> <span className="sr-only sm:not-sr-only">Refresh</span>
+              {data && <span className="font-normal text-muted"><span className="hidden sm:inline">· </span>{data.loadedAt.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</span>}
             </button>
           </div>
 
           {(err || loadErr || overview.error) && <p role="alert" className="rounded-lg bg-red-50 p-3 text-danger">{err || loadErr || overview.error}</p>}
 
-          <ReviewNudge count={summary?.byStatus.submitted ?? 0} onReview={() => showList("submitted")} />
-          <StatCards summary={summary} tab={tab} onTab={setTab} />
+          {view === "today" && (
+            <>
+              <NeedsYou items={data?.todos ?? null} onOpen={openTodo} />
+              <TodayNumbers data={data} onView={setView} />
+              <div className="grid items-start gap-6 lg:grid-cols-2">
+                <div id="areas" className="scroll-mt-20"><AreaPanel areas={data?.areas ?? null} /></div>
+                <ActivityPanel activity={data?.activity ?? null} />
+              </div>
+            </>
+          )}
 
-          <div className="grid items-start gap-6 lg:grid-cols-3">
-            <div className="grid gap-6 lg:col-span-2">
-              <StaffReview version={version} />
-              <section id="vendor-list" className="grid scroll-mt-6 gap-4" aria-busy={rows === null}>
+          {view === "pickups" && <PickupsPanel version={version} filter={pickupFilter} onFilter={setPickupFilter} />}
+
+          {view === "requests" && <EnquiriesPanel version={version} onDone={() => setVersion((n) => n + 1)} />}
+
+          {view === "dealers" && (
+            <>
+              <StaffReview version={version} onChange={() => setVersion((n) => n + 1)} />
+              <StatCards summary={summary} tab={tab} onTab={setTab} />
+              <section id="vendor-list" className="grid scroll-mt-20 gap-4" aria-busy={rows === null}>
                 <h2 className="font-serif text-2xl text-navy">
                   {TAB_TITLES[tab]}
                   {rows && rows.length > 0 && <span className="ml-2 font-sans text-base text-muted">{rows.length}</span>}
                 </h2>
                 {rows === null ? (
-                  <div className="grid gap-4">
+                  <div className="grid gap-4 lg:grid-cols-2">
                     {[0, 1].map((i) => <div key={i} className="h-40 animate-pulse rounded-xl bg-white motion-reduce:animate-none" />)}
                   </div>
                 ) : rows.length === 0 ? (
                   <EmptyList tab={tab} />
                 ) : (
-                  rows.map((v) => <VendorCard key={v.id} v={v} busy={busy} act={act} reload={reloadAll} />)
+                  <div className="grid items-start gap-4 lg:grid-cols-2">
+                    {rows.map((v) => <VendorCard key={v.id} v={v} busy={busy} act={act} reload={reloadAll} />)}
+                  </div>
                 )}
               </section>
-            </div>
-            <aside className="grid gap-6">
-              <PickupsPanel version={version} />
-              <EnquiriesPanel version={version} />
-              <AreaPanel areas={overview.data?.areas ?? null} />
-              <ActivityPanel activity={overview.data?.activity ?? null} />
-            </aside>
-          </div>
+            </>
+          )}
         </main>
       </div>
     </MotionConfig>
@@ -308,7 +379,7 @@ const Item = ({ k, v }: { k: string; v?: string | null }) => (
   </div>
 );
 
-const headLink = "flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-white/85 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-gold";
+const headLink = "flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-white/85 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-gold";
 const input = "h-12 w-full rounded-lg border-2 border-line bg-white px-3 text-lg outline-none focus:border-forest";
 const btn = "h-12 rounded-lg bg-navy px-5 font-semibold text-white disabled:opacity-50";
 const Page = ({ children }: { children: React.ReactNode }) => (

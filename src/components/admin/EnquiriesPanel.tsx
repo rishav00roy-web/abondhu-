@@ -2,13 +2,15 @@
 
 // Admin: bulk and regular pickup requests from businesses and housing societies (/business, /societies).
 // The team calls back, agrees a day and arranges a dealer, then marks the request done.
+// Oldest first, since the one waiting longest should be called first; over a day is flagged.
 import { ScrapStrip, ScrapThumb } from "@/components/site/ScrapPhoto";
 import { VEHICLE_PHOTO } from "@/lib/site-data";
 import { Building2, Check, Phone } from "lucide-react";
+import { CALL_BACK_WITHIN, waited } from "@/lib/admin-ops";
+import { cn } from "@/lib/utils";
 import { useEffect, useState } from "react";
 import { scheduleLabel } from "@/lib/enquiry";
 import { getSupabase } from "@/lib/supabase";
-import { Panel, Skeleton } from "./AdminHome";
 
 interface Row {
   id: string;
@@ -27,11 +29,12 @@ interface Row {
   created_at: string;
 }
 
-export function EnquiriesPanel({ version }: { version: number }) {
+export function EnquiriesPanel({ version, onDone }: { version: number; onDone: () => void }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [photos, setPhotos] = useState<Record<string, string>>({}); // photo_path -> short-lived link
+  const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
     const sb = getSupabase();
@@ -39,10 +42,11 @@ export function EnquiriesPanel({ version }: { version: number }) {
     sb.from("enquiries")
       .select("id, kind, name, phone, org_name, org_type, homes, pincode, address, frequency, preferred_day, note, photo_path, created_at")
       .eq("status", "new")
-      .order("created_at", { ascending: false })
-      .limit(50)
+      .order("created_at")
+      .limit(200)
       .then(({ data, error }) => {
         if (error) return setError(error.message);
+        setNow(new Date());
         setRows(data as Row[]);
         const paths = (data as Row[]).flatMap((r) => (r.photo_path ? [r.photo_path] : []));
         if (paths.length)
@@ -61,24 +65,32 @@ export function EnquiriesPanel({ version }: { version: number }) {
     setBusy(null);
     if (error) return setError(error.message);
     setRows((r) => r?.filter((x) => x.id !== id) ?? null);
+    onDone();
   }
 
+  if (error) return <p role="alert" className="rounded-lg bg-red-50 p-3 text-danger">{error}</p>;
+  if (rows === null) return <div className="grid gap-4 md:grid-cols-2">{[0, 1].map((i) => <div key={i} className="h-40 animate-pulse rounded-xl bg-white motion-reduce:animate-none" />)}</div>;
+  if (rows.length === 0)
+    return (
+      <div className="flex flex-col items-center rounded-xl border border-dashed border-line bg-white px-6 py-12 text-center">
+        <span className="grid size-12 place-items-center rounded-full bg-sand"><Building2 className="size-6 text-navy" aria-hidden /></span>
+        <p className="mt-4 font-serif text-xl text-navy">No one to call back</p>
+        <p className="mt-2 max-w-md text-sm text-muted">Forms from the Businesses, Societies, Vehicle and Contact pages show here.</p>
+      </div>
+    );
+
   return (
-    <Panel title={rows && rows.length ? `Requests and messages · ${rows.length}` : "Requests and messages"} icon={Building2}>
-      {error ? (
-        <p className="text-sm text-danger">{error}</p>
-      ) : rows === null ? (
-        <Skeleton rows={2} />
-      ) : rows.length === 0 ? (
-        <p className="text-sm text-muted">No new requests. Forms from the Businesses, Societies, Vehicle and Contact pages show here.</p>
-      ) : (
-        <ul className="grid gap-3">
+    <section>
+        <ul className="grid items-start gap-4 md:grid-cols-2">
           {rows.map((e) => (
-            <li key={e.id} className="grid gap-1 rounded-lg border border-line p-3 text-sm">
-              <div className="flex items-center justify-between gap-2">
+            <li key={e.id} className={cn("grid gap-1 rounded-xl border bg-white p-4 text-sm shadow-sm", now.getTime() - new Date(e.created_at).getTime() > CALL_BACK_WITHIN ? "border-danger/40" : "border-line")}>
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-full bg-forest/10 px-2 py-0.5 text-xs font-bold text-forest">{e.kind === "contact" ? "Message" : e.kind === "vehicle" ? `Vehicle · ${e.org_type}` : e.kind === "society" ? "Society" : e.org_type ?? "Business"}</span>
-                <span className="text-xs text-muted">
-                  {new Date(e.created_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
+                {now.getTime() - new Date(e.created_at).getTime() > CALL_BACK_WITHIN && (
+                  <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-bold text-danger">Waiting over a day</span>
+                )}
+                <span className="ml-auto text-xs text-muted" title={new Date(e.created_at).toLocaleString("en-IN")}>
+                  {waited(e.created_at, now)} ago
                 </span>
               </div>
               {e.org_name && <p className="font-semibold text-ink">{e.org_name}{e.homes ? ` · about ${e.homes} homes` : ""}</p>}
@@ -112,7 +124,6 @@ export function EnquiriesPanel({ version }: { version: number }) {
             </li>
           ))}
         </ul>
-      )}
-    </Panel>
+    </section>
   );
 }
